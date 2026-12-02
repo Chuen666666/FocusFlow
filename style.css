@@ -194,6 +194,21 @@ h1 {
   font-size: 12px;
 }
 
+.storage-message {
+  margin: 0 0 18px;
+  padding: 11px 13px;
+  border: 1px solid #f0d7c8;
+  border-radius: 9px;
+  background: #fff8f2;
+  color: #92533d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.storage-message[hidden] {
+  display: none;
+}
+
 .list-heading {
   margin-top: 23px;
   padding-bottom: 13px;
@@ -456,6 +471,77 @@ h1 {
   opacity: 0.48;
 }
 
+.records-card {
+  margin-top: 24px;
+  padding: 22px 24px;
+  border: 1px solid #e8ece7;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.records-heading {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.records-heading h2 {
+  margin: 0;
+  color: #314238;
+  font-size: 15px;
+}
+
+.records-heading > span {
+  color: #96a198;
+  font-size: 11px;
+}
+
+.records-empty {
+  margin: 0;
+  padding: 12px 0 4px;
+  color: #98a39b;
+  font-size: 12px;
+  text-align: center;
+}
+
+.record-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-list[hidden] {
+  display: none;
+}
+
+.record-item {
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-bottom: 1px solid #edf0ec;
+}
+
+.record-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.record-task-name {
+  overflow-wrap: anywhere;
+  color: #405247;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.record-details {
+  color: #89958d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .empty-state {
   padding: 30px 12px 25px;
   text-align: center;
@@ -532,6 +618,10 @@ h1 {
   }
 
   .timer-card {
+    padding: 20px 16px;
+  }
+
+  .records-card {
     padding: 20px 16px;
   }
 
