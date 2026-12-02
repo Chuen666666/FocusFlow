@@ -15,7 +15,7 @@
           <span class="brand-mark" aria-hidden="true">F</span>
           <span>FocusFlow</span>
         </a>
-        <span class="phase-label">階段 1・待辦事項管理器</span>
+        <span class="phase-label">階段 1＋4・待辦與專注</span>
       </header>
 
       <section class="todo-panel" aria-labelledby="page-title">
@@ -58,6 +58,39 @@
           <p class="empty-title">清單還是空的</p>
           <p class="empty-copy">新增一項待辦，開始安排你的步調。</p>
         </div>
+
+        <section class="timer-card" aria-labelledby="timer-title">
+          <div class="timer-heading">
+            <div>
+              <p class="eyebrow">專注時間</p>
+              <h2 id="timer-title">番茄鐘</h2>
+            </div>
+            <span class="timer-duration" id="timer-duration">一般模式・25 分鐘</span>
+          </div>
+
+          <label class="timer-label" for="focus-task-select">專注目標</label>
+          <select class="focus-task-select" id="focus-task-select">
+            <option value="">請選擇一項未完成事項</option>
+          </select>
+
+          <label class="test-mode-option" for="test-mode-toggle">
+            <input id="test-mode-toggle" type="checkbox">
+            <span>10 秒測試模式</span>
+          </label>
+
+          <p class="timer-display" id="timer-display" role="timer" aria-label="剩餘時間" aria-live="off">25:00</p>
+          <p class="timer-status" id="timer-status" role="status" aria-live="polite">
+            請先從清單選擇一項未完成事項。
+          </p>
+
+          <div class="timer-actions">
+            <button class="timer-button timer-primary" id="timer-start" type="button">開始專注</button>
+            <button class="timer-button timer-primary" id="timer-pause" type="button" hidden>暫停</button>
+            <button class="timer-button timer-primary" id="timer-resume" type="button" hidden>繼續</button>
+            <button class="timer-button timer-secondary" id="timer-reset" type="button" disabled>重設</button>
+          </div>
+        </section>
+
         <p class="list-note">完成一件小事，也是向前一步。</p>
       </section>
 
