@@ -15,7 +15,7 @@
           <span class="brand-mark" aria-hidden="true">F</span>
           <span>FocusFlow</span>
         </a>
-        <span class="phase-label">階段 1＋4＋6・待辦與專注紀錄</span>
+        <span class="phase-label">階段 1＋4＋6＋7・待辦與專注</span>
       </header>
 
       <section class="todo-panel" aria-labelledby="page-title">
@@ -99,6 +99,37 @@
           </div>
           <p class="records-empty" id="records-empty">完成一輪專注後，紀錄會顯示在這裡。</p>
           <ol class="record-list" id="record-list" aria-label="最近完成的專注紀錄"></ol>
+        </section>
+
+        <section class="report-card" aria-labelledby="report-title">
+          <div class="report-heading">
+            <div>
+              <p class="eyebrow">每日摘要</p>
+              <h2 id="report-title">每日專注報表</h2>
+            </div>
+            <label class="report-date-label" for="report-date">
+              <span>選擇日期</span>
+              <input id="report-date" type="date">
+            </label>
+          </div>
+          <p class="report-note">只統計正式模式完成紀錄；10 秒測試模式紀錄不納入正式報表。跨午夜的專注依完成日期歸屬。</p>
+
+          <div class="report-metrics" aria-live="polite" aria-atomic="true">
+            <div class="report-metric">
+              <span>正式專注總分鐘</span>
+              <strong id="report-total-minutes">0</strong>
+              <small>分鐘</small>
+            </div>
+            <div class="report-metric">
+              <span>完成次數</span>
+              <strong id="report-completion-count">0</strong>
+              <small>次</small>
+            </div>
+          </div>
+
+          <h3 class="report-subtitle">各任務專注時間</h3>
+          <p class="report-empty" id="report-empty">所選日期沒有正式專注紀錄。</p>
+          <ol class="report-task-chart" id="report-task-chart" aria-label="各任務正式專注時間長條圖"></ol>
         </section>
 
         <p class="list-note">完成一件小事，也是向前一步。</p>

@@ -19,6 +19,11 @@ const timerResetButton = document.querySelector("#timer-reset");
 const storageMessage = document.querySelector("#storage-message");
 const recordsEmpty = document.querySelector("#records-empty");
 const recordList = document.querySelector("#record-list");
+const reportDateInput = document.querySelector("#report-date");
+const reportTotalMinutes = document.querySelector("#report-total-minutes");
+const reportCompletionCount = document.querySelector("#report-completion-count");
+const reportEmpty = document.querySelector("#report-empty");
+const reportTaskChart = document.querySelector("#report-task-chart");
 
 const tasks = [];
 const focusRecords = [];
@@ -159,6 +164,18 @@ function formatTime(milliseconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function getLocalDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatMinutesFromSeconds(seconds) {
+  const minutes = seconds / 60;
+  return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
+}
+
 function renderRecentRecords() {
   recordList.replaceChildren();
   const recentRecords = [...focusRecords]
@@ -185,6 +202,69 @@ function renderRecentRecords() {
 
     item.append(taskName, details);
     recordList.append(item);
+  }
+}
+
+function renderDailyReport() {
+  const selectedDate = reportDateInput.value;
+  const dailyRecords = focusRecords.filter(
+    (record) =>
+      !record.isTestMode &&
+      getLocalDateKey(new Date(record.endedAt)) === selectedDate,
+  );
+  const totalFocusedSeconds = dailyRecords.reduce(
+    (total, record) => total + record.focusedSeconds,
+    0,
+  );
+  const secondsByTask = new Map();
+
+  for (const record of dailyRecords) {
+    const taskSummary = secondsByTask.get(record.taskId) || {
+      taskName: record.taskName,
+      seconds: 0,
+    };
+    taskSummary.seconds += record.focusedSeconds;
+    secondsByTask.set(record.taskId, taskSummary);
+  }
+
+  reportTotalMinutes.textContent = formatMinutesFromSeconds(totalFocusedSeconds);
+  reportCompletionCount.textContent = String(dailyRecords.length);
+  reportTaskChart.replaceChildren();
+
+  const taskSummaries = [...secondsByTask.values()].sort(
+    (first, second) => second.seconds - first.seconds,
+  );
+  reportEmpty.hidden = dailyRecords.length > 0;
+  reportTaskChart.hidden = taskSummaries.length === 0;
+  const longestTaskSeconds =
+    taskSummaries.length > 0 ? taskSummaries[0].seconds : 0;
+
+  for (const taskSummary of taskSummaries) {
+    const item = document.createElement("li");
+    item.className = "report-task-row";
+
+    const name = document.createElement("span");
+    name.className = "report-task-name";
+    name.textContent = taskSummary.taskName;
+
+    const barTrack = document.createElement("span");
+    barTrack.className = "report-bar-track";
+    barTrack.setAttribute("aria-hidden", "true");
+
+    const bar = document.createElement("span");
+    bar.className = "report-bar";
+    bar.style.width =
+      longestTaskSeconds > 0
+        ? `${(taskSummary.seconds / longestTaskSeconds) * 100}%`
+        : "0%";
+    barTrack.append(bar);
+
+    const duration = document.createElement("span");
+    duration.className = "report-task-duration";
+    duration.textContent = `${formatMinutesFromSeconds(taskSummary.seconds)} 分鐘`;
+
+    item.append(name, barTrack, duration);
+    reportTaskChart.append(item);
   }
 }
 
@@ -310,6 +390,7 @@ function renderTasks() {
   renderFocusTaskOptions();
   renderTimerControls();
   renderRecentRecords();
+  renderDailyReport();
 }
 
 form.addEventListener("submit", (event) => {
@@ -573,6 +654,8 @@ timerStartButton.addEventListener("click", startTimer);
 timerPauseButton.addEventListener("click", pauseTimer);
 timerResumeButton.addEventListener("click", resumeTimer);
 timerResetButton.addEventListener("click", resetTimer);
+reportDateInput.addEventListener("change", renderDailyReport);
 
+reportDateInput.value = getLocalDateKey(new Date());
 loadSavedData();
 renderTasks();
