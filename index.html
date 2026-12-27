@@ -6,19 +6,24 @@
         <meta name="theme-color" content="#f5f7f4">
         <meta name="description" content="用待辦清單、番茄鐘與讀書夥伴安排你的專注時間。">
         <title>FocusFlow｜待辦與專注</title>
+        <link rel="icon" href="./icons/focusflow-192.png" type="image/png">
+        <link rel="apple-touch-icon" href="./icons/focusflow-192.png">
+        <link rel="manifest" href="./manifest.webmanifest">
         <script src="./theme.js"></script>
         <link rel="stylesheet" href="./style.css">
         <script src="./app.js" defer></script>
         <script src="./device.js" defer></script>
+        <script src="./pwa.js" defer></script>
     </head>
     <body>
         <main class="app-shell">
             <header class="topbar">
                 <a class="brand" href="#" aria-label="FocusFlow 首頁">
-                    <span class="brand-mark" aria-hidden="true">F</span>
+                    <img class="brand-mark" src="./icons/focusflow-192.png" width="36" height="36" alt="">
                     <span>FocusFlow</span>
                 </a>
                 <div class="topbar-actions">
+                    <button class="timer-button timer-secondary" id="install-app" type="button" hidden>安裝 App</button>
                     <button class="timer-button timer-secondary" id="theme-toggle" type="button">
                         <span class="theme-icon" aria-hidden="true"></span><span id="theme-label">深色模式</span>
                     </button>
