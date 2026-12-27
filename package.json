@@ -1,0 +1,22 @@
+{
+    "name": "focusflow",
+    "private": true,
+    "engines": { "node": ">=24" },
+    "scripts": {
+        "lint": "eslint . && markdownlint-cli2 \"**/*.md\" \"#node_modules\"",
+        "format": "node scripts/format.mjs --write && markdownlint-cli2 --fix \"**/*.md\" \"#node_modules\"",
+        "format:check": "node scripts/format.mjs",
+        "validate:w3c": "java -jar node_modules/vnu-jar/build/dist/vnu.jar --also-check-css index.html style.css",
+        "check": "npm run lint && npm run format:check && npm run validate:w3c",
+        "hooks:install": "git config --local core.hooksPath .githooks"
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "eslint": "10.17.0",
+        "globals": "17.15.1",
+        "markdownlint-cli2": "0.25.0",
+        "prettier": "3.7.4",
+        "vnu-jar": "26.12.22",
+        "vscode-css-languageservice": "7.0.0-next.4"
+    }
+}

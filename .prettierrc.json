@@ -1,0 +1,19 @@
+{
+    "tabWidth": 4,
+    "useTabs": false,
+    "printWidth": 120,
+    "singleQuote": true,
+    "semi": true,
+    "bracketSpacing": false,
+    "trailingComma": "none",
+    "arrowParens": "always",
+    "singleAttributePerLine": false,
+    "endOfLine": "lf",
+    "overrides": [
+        {
+            "files": ["*.json", "*.webmanifest"],
+            "options": { "parser": "json", "bracketSpacing": true, "objectWrap": "collapse" }
+        },
+        { "files": ["*.yaml", "*.yml"], "options": { "tabWidth": 2 } }
+    ]
+}
