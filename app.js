@@ -494,6 +494,7 @@ function completeTimer() {
     remainingMs = 0;
     deadlineAt = null;
     timerState = 'completed';
+    window.dispatchEvent(new Event('focusflow:session-ended'));
     const task = lockedTask;
     completedTaskName = task ? task.text : '專注目標';
 
@@ -601,6 +602,7 @@ function resumeTimer() {
 
 function resetTimer() {
     stopTimerInterval();
+    window.dispatchEvent(new Event('focusflow:session-ended'));
     deadlineAt = null;
     lockedTaskId = null;
     lockedTask = null;
