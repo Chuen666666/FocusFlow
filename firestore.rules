@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function googleUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function own(userId) {
+      return googleUser() && request.auth.uid == userId;
+    }
+
+    function email() {
+      return request.auth.token.email.lower();
+    }
+
+    function invitePath(inviteId) {
+      return /databases/$(database)/documents/focusflowInvitations/$(inviteId);
+    }
+
+    function sharePath(first, second) {
+      let lower = first < second ? first : second;
+      let higher = first < second ? second : first;
+      return /databases/$(database)/documents/focusflowShares/$(lower)/partners/$(higher);
+    }
+
+    function validTask(task) {
+      return task.keys().hasOnly(['text', 'completed', 'createdAt'])
+        && task.text is string && task.text.size() > 0 && task.text.size() <= 200
+        && task.completed is bool && task.createdAt is timestamp;
+    }
+
+    function validRecord(record) {
+      return record.keys().hasOnly([
+          'taskId', 'taskName', 'startedAt', 'endedAt', 'plannedDurationSeconds', 'focusedSeconds'
+        ])
+        && record.taskId is string && record.taskId.size() > 0 && record.taskId.size() <= 128
+        && record.taskName is string && record.taskName.size() > 0 && record.taskName.size() <= 200
+        && record.startedAt is timestamp && record.endedAt is timestamp
+        && record.endedAt >= record.startedAt
+        && record.plannedDurationSeconds is int
+        && record.plannedDurationSeconds >= 60 && record.plannedDurationSeconds <= 10800
+        && record.plannedDurationSeconds % 60 == 0
+        && record.focusedSeconds is int
+        && record.focusedSeconds >= 0 && record.focusedSeconds <= record.plannedDurationSeconds;
+    }
+
+    match /focusflowUsers/{userId}/tasks/{taskId} {
+      allow read, delete: if own(userId);
+      allow create: if own(userId) && validTask(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if own(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed'])
+        && validTask(request.resource.data);
+    }
+
+    match /focusflowUsers/{userId}/records/{recordId} {
+      allow read: if googleUser() && (
+        request.auth.uid == userId || exists(sharePath(userId, request.auth.uid))
+      );
+      allow create: if own(userId) && validRecord(request.resource.data);
+      // A repeated upload after losing the acknowledgement can write the same record again.
+      allow update: if own(userId) && request.resource.data == resource.data;
+    }
+
+    match /focusflowInvitations/{inviteId} {
+      function isParticipant(invite) {
+        return invite.senderUid == request.auth.uid
+          || invite.recipientUid == request.auth.uid
+          || (invite.recipientUid == '' && invite.recipientEmail == email());
+      }
+
+      function createsShare(before, after) {
+        let share = sharePath(before.senderUid, after.recipientUid);
+        return !exists(share) && getAfter(share).data.inviteId == inviteId;
+      }
+
+      allow read: if own(resource.data.senderUid);
+      allow read: if own(resource.data.recipientUid);
+      allow read: if googleUser()
+        && resource.data.recipientEmail == email()
+        && resource.data.recipientUid == '';
+      allow create: if googleUser()
+        && request.resource.data.keys().hasOnly([
+          'senderUid', 'senderEmail', 'recipientEmail', 'recipientUid', 'createdAt'
+        ])
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.senderEmail == email()
+        && request.resource.data.recipientEmail is string
+        && request.resource.data.recipientEmail.size() <= 254
+        && request.resource.data.recipientEmail.matches('[^ @]+@[^ @]+')
+        && request.resource.data.recipientEmail == request.resource.data.recipientEmail.lower()
+        && request.resource.data.recipientEmail != email()
+        && request.resource.data.recipientUid == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if googleUser()
+        && resource.data.recipientUid == ''
+        && resource.data.recipientEmail == email()
+        && resource.data.senderUid != request.auth.uid
+        && request.resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recipientUid'])
+        && createsShare(resource.data, request.resource.data);
+      allow delete: if googleUser() && (
+        (resource.data.recipientUid == '' && isParticipant(resource.data))
+        || (
+          (resource.data.senderUid == request.auth.uid || resource.data.recipientUid == request.auth.uid)
+          && !existsAfter(sharePath(resource.data.senderUid, resource.data.recipientUid))
+        )
+      );
+    }
+
+    match /focusflowShares/{lower}/partners/{higher} {
+      function acceptsInvitation(inviteId) {
+        let path = invitePath(inviteId);
+        let before = get(path).data;
+        let after = getAfter(path).data;
+        return before.recipientUid == '' && before.recipientEmail == email()
+          && after.recipientUid == request.auth.uid
+          && lower < higher
+          && sharePath(before.senderUid, after.recipientUid)
+            == /databases/$(database)/documents/focusflowShares/$(lower)/partners/$(higher);
+      }
+
+      allow create: if googleUser()
+        && request.resource.data.keys().hasOnly(['inviteId'])
+        && request.resource.data.inviteId is string
+        && acceptsInvitation(request.resource.data.inviteId);
+      allow delete: if googleUser() && (own(lower) || own(higher))
+        && !existsAfter(invitePath(resource.data.inviteId));
+    }
+  }
+}

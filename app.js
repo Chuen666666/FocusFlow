@@ -1,3 +1,5 @@
+/* exported accountWorkspace, clearStorageIssue, input, isStoredFocusRecord, isTimerLocked, openWorkspace,
+            renderTasks, reportDateInput, setStorageIssue, setWorkspaceRecords, setWorkspaceTasks */
 'use strict';
 
 const form = document.querySelector('#todo-form');
@@ -33,6 +35,7 @@ const storageKeys = {
 const storageWritable = {tasks: true, records: true};
 const storageIssues = new Map();
 const durationKey = 'focusflow.duration-minutes.v1';
+let accountWorkspace = null;
 let focusDurationMinutes = 30;
 let selectedTaskId = '';
 let lockedTaskId = null;
@@ -150,6 +153,34 @@ function loadSavedData() {
             taskId: String(record.taskId)
         }))
     );
+}
+
+function openWorkspace(workspace) {
+    accountWorkspace = workspace;
+    tasks.length = 0;
+    focusRecords.length = 0;
+    selectedTaskId = '';
+    input.value = '';
+    message.textContent = '';
+    storageIssues.clear();
+    renderStorageMessage();
+    if (!workspace) {
+        loadSavedData();
+    }
+    resetTimer();
+}
+
+function setWorkspaceTasks(items) {
+    tasks.length = 0;
+    tasks.push(...items);
+    renderTasks();
+}
+
+function setWorkspaceRecords(items) {
+    focusRecords.length = 0;
+    focusRecords.push(...items);
+    renderRecentRecords();
+    renderDailyReport();
 }
 
 function isTimerLocked() {
@@ -308,11 +339,12 @@ function renderFocusTaskOptions() {
 function renderTimerControls() {
     const locked = isTimerLocked();
     const selectedTask = tasks.find((task) => String(task.id) === selectedTaskId && !task.completed);
+    const unavailable = Boolean(accountWorkspace && !accountWorkspace.ready);
 
-    focusTaskSelect.disabled = locked;
+    focusTaskSelect.disabled = locked || unavailable;
     durationInput.disabled = locked;
     timerStartButton.hidden = timerState !== 'idle';
-    timerStartButton.disabled = !selectedTask || !durationInput.validity.valid;
+    timerStartButton.disabled = !selectedTask || unavailable || !durationInput.validity.valid;
     timerPauseButton.hidden = timerState !== 'running';
     timerResumeButton.hidden = timerState !== 'paused';
     timerResetButton.disabled = timerState === 'idle';
@@ -336,6 +368,9 @@ function renderTimerControls() {
 
 function renderTasks() {
     list.replaceChildren();
+    const unavailable = Boolean(accountWorkspace && !accountWorkspace.ready);
+    input.disabled = unavailable;
+    form.querySelector('button').disabled = unavailable;
 
     const orderedTasks = [...tasks.filter((task) => !task.completed), ...tasks.filter((task) => task.completed)];
 
@@ -353,7 +388,7 @@ function renderTasks() {
         checkbox.dataset.action = 'toggle';
         checkbox.dataset.taskId = String(task.id);
         const taskIsLocked = isTimerLocked() && task.id === lockedTaskId;
-        checkbox.disabled = taskIsLocked;
+        checkbox.disabled = taskIsLocked || unavailable;
         checkbox.setAttribute('aria-label', task.completed ? `將「${task.text}」恢復未完成` : `完成「${task.text}」`);
         if (taskIsLocked) {
             checkbox.title = '專注計時期間無法變更此任務';
@@ -369,7 +404,7 @@ function renderTasks() {
         deleteButton.textContent = '刪除';
         deleteButton.dataset.action = 'delete';
         deleteButton.dataset.taskId = String(task.id);
-        deleteButton.disabled = taskIsLocked;
+        deleteButton.disabled = taskIsLocked || unavailable;
         deleteButton.setAttribute('aria-label', `刪除「${task.text}」`);
         if (taskIsLocked) {
             deleteButton.title = '專注計時期間無法刪除此任務';
@@ -404,9 +439,17 @@ form.addEventListener('submit', (event) => {
     const task = {id: createRecordId(), text, completed: false};
     message.textContent = '';
     input.value = '';
-    tasks.push(task);
-    saveStoredItems('tasks', tasks, '待辦事項');
-    renderTasks();
+    if (accountWorkspace) {
+        if (!accountWorkspace.ready) {
+            input.value = text;
+            return;
+        }
+        accountWorkspace.createTask(task);
+    } else {
+        tasks.push(task);
+        saveStoredItems('tasks', tasks, '待辦事項');
+        renderTasks();
+    }
     input.focus();
 });
 
@@ -427,6 +470,10 @@ list.addEventListener('change', (event) => {
         return;
     }
 
+    if (accountWorkspace) {
+        accountWorkspace.toggleTask(task, target.checked);
+        return;
+    }
     task.completed = target.checked;
     if (task.completed && selectedTaskId === String(task.id)) {
         selectedTaskId = '';
@@ -451,6 +498,10 @@ list.addEventListener('click', (event) => {
         return;
     }
 
+    if (accountWorkspace) {
+        accountWorkspace.deleteTask(taskId);
+        return;
+    }
     tasks.splice(taskIndex, 1);
     if (selectedTaskId === String(taskId)) {
         selectedTaskId = '';
@@ -508,8 +559,12 @@ function completeTimer() {
             plannedDurationSeconds: activeDurationMs / 1000,
             focusedSeconds: Math.floor(Math.min(activeDurationMs, accumulatedFocusMs) / 1000)
         };
-        focusRecords.unshift(record);
-        saveStoredItems('records', focusRecords, '專注紀錄');
+        if (accountWorkspace) {
+            accountWorkspace.saveRecord(record);
+        } else {
+            focusRecords.unshift(record);
+            saveStoredItems('records', focusRecords, '專注紀錄');
+        }
     }
 
     lockedTaskId = null;
@@ -535,7 +590,7 @@ function updateTimer() {
 }
 
 function startTimer() {
-    if (timerState !== 'idle' || !durationInput.reportValidity()) {
+    if (timerState !== 'idle' || (accountWorkspace && !accountWorkspace.ready) || !durationInput.reportValidity()) {
         return;
     }
 
@@ -657,10 +712,15 @@ timerStartButton.addEventListener('click', startTimer);
 timerPauseButton.addEventListener('click', pauseTimer);
 timerResumeButton.addEventListener('click', resumeTimer);
 timerResetButton.addEventListener('click', resetTimer);
-reportDateInput.addEventListener('change', renderDailyReport);
+reportDateInput.addEventListener('change', () => {
+    if (accountWorkspace) {
+        accountWorkspace.refreshRecords();
+    } else {
+        renderDailyReport();
+    }
+});
 document.addEventListener('visibilitychange', updateTimer);
 
 reportDateInput.value = getLocalDateKey(new Date());
 loadDuration();
-loadSavedData();
-renderTasks();
+openWorkspace(null);

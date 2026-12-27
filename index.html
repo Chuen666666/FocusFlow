@@ -11,7 +11,9 @@
         <link rel="manifest" href="./manifest.webmanifest">
         <script src="./theme.js"></script>
         <link rel="stylesheet" href="./style.css">
+        <script src="./config.js" defer></script>
         <script src="./app.js" defer></script>
+        <script src="./cloud.js" defer></script>
         <script src="./device.js" defer></script>
         <script src="./pwa.js" defer></script>
     </head>
@@ -154,11 +156,48 @@
                 </div>
 
                 <div class="dashboard-column">
+                    <section class="account-card" aria-labelledby="account-title">
+                        <div class="account-heading">
+                            <h2 id="account-title">帳號與好友</h2>
+                            <button class="timer-button timer-secondary" id="google-login" type="button" hidden>
+                                使用 Google 登入
+                            </button>
+                            <button class="timer-button timer-secondary" id="logout" type="button" hidden>登出</button>
+                        </div>
+                        <p class="panel-message" id="account-message" role="status">
+                            目前使用訪客模式，紀錄保存在這台瀏覽器。
+                        </p>
+                        <div id="account-settings" hidden>
+                            <p class="account-email" id="account-email"></p>
+                            <form class="invite-form" id="invite-form">
+                                <label class="sr-only" for="invite-email">好友的 Google 帳號電子郵件</label>
+                                <input
+                                    id="invite-email"
+                                    type="email"
+                                    maxlength="254"
+                                    placeholder="好友的 Google 帳號電子郵件"
+                                    required
+                                >
+                                <button class="timer-button timer-secondary" type="submit">邀請</button>
+                            </form>
+                            <p class="panel-message" id="invite-message" role="status">
+                                接受站內邀請後，雙方可互看專注紀錄與報表。
+                            </p>
+                            <ul class="invite-list" id="invite-list" aria-label="好友與邀請"></ul>
+                        </div>
+                    </section>
                     <section class="records-card" aria-labelledby="records-title">
                         <div class="records-heading">
                             <h2 id="records-title">最近專注紀錄</h2>
                             <span>最近 5 筆</span>
                         </div>
+                        <label class="record-scope" id="record-scope" for="record-owner" hidden>
+                            <span>查看紀錄</span>
+                            <select id="record-owner" class="focus-task-select">
+                                <option value="">我的紀錄</option>
+                            </select>
+                        </label>
+                        <p class="panel-message" id="records-message" role="status" hidden></p>
                         <p class="records-empty" id="records-empty">完成一輪專注後，紀錄會顯示在這裡。</p>
                         <ol class="record-list" id="record-list" aria-label="最近完成的專注紀錄"></ol>
                     </section>
