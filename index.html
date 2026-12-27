@@ -1,141 +1,155 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7f4">
-    <title>FocusFlow｜待辦事項</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="app.js" defer></script>
-  </head>
-  <body>
-    <main class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="FocusFlow 首頁">
-          <span class="brand-mark" aria-hidden="true">F</span>
-          <span>FocusFlow</span>
-        </a>
-        <span class="phase-label">階段 1＋4＋6＋7・待辦與專注</span>
-      </header>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#f5f7f4">
+        <meta name="description" content="用待辦清單、番茄鐘與讀書夥伴安排你的專注時間。">
+        <title>FocusFlow｜待辦與專注</title>
+        <script src="./theme.js"></script>
+        <link rel="stylesheet" href="./style.css">
+        <script src="./app.js" defer></script>
+    </head>
+    <body>
+        <main class="app-shell">
+            <header class="topbar">
+                <a class="brand" href="#" aria-label="FocusFlow 首頁">
+                    <span class="brand-mark" aria-hidden="true">F</span>
+                    <span>FocusFlow</span>
+                </a>
+                <div class="topbar-actions">
+                    <button class="timer-button timer-secondary" id="theme-toggle" type="button">
+                        <span class="theme-icon" aria-hidden="true"></span><span id="theme-label">深色模式</span>
+                    </button>
+                </div>
+            </header>
 
-      <section class="todo-panel" aria-labelledby="page-title">
-        <div class="intro">
-          <p class="eyebrow">把注意力放回當下</p>
-          <h1 id="page-title">今天想完成什麼？</h1>
-          <p class="intro-copy">先列出一件事，完成後再繼續前進。</p>
-        </div>
-        <p class="storage-message" id="storage-message" role="alert" aria-live="assertive" hidden></p>
+            <header class="intro">
+                <h1>今天想完成什麼？</h1>
+            </header>
+            <p class="storage-message" id="storage-message" role="alert" hidden></p>
+            <div class="dashboard">
+                <div class="dashboard-column">
+                    <section class="todo-panel" aria-labelledby="list-title">
+                        <div class="list-heading">
+                            <h2 id="list-title">我的清單</h2>
+                            <div class="task-counts" aria-live="polite" aria-atomic="true">
+                                <span>共 <strong id="total-count">0</strong> 項</span>
+                                <span class="count-divider" aria-hidden="true"></span>
+                                <span>未完成 <strong id="active-count">0</strong> 項</span>
+                            </div>
+                        </div>
+                        <form class="todo-form" id="todo-form">
+                            <label class="sr-only" for="todo-input">新增待辦事項</label>
+                            <input
+                                id="todo-input"
+                                name="todo"
+                                type="text"
+                                placeholder="輸入一項待辦事項..."
+                                autocomplete="off"
+                                maxlength="200"
+                                required
+                            >
+                            <button class="add-button" type="submit">
+                                <span aria-hidden="true">＋</span>
+                                <span>新增事項</span>
+                            </button>
+                        </form>
+                        <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
 
-        <form class="todo-form" id="todo-form">
-          <label class="sr-only" for="todo-input">新增待辦事項</label>
-          <input
-            id="todo-input"
-            name="todo"
-            type="text"
-            placeholder="輸入一項待辦事項..."
-            autocomplete="off"
-            maxlength="200"
-            required
-          >
-          <button class="add-button" type="submit">
-            <span aria-hidden="true">＋</span>
-            <span>新增事項</span>
-          </button>
-        </form>
-        <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+                        <ul class="todo-list" id="todo-list" aria-label="待辦事項清單"></ul>
+                        <div class="empty-state" id="empty-state">
+                            <span class="empty-icon" aria-hidden="true">✓</span>
+                            <p class="empty-title">清單還是空的</p>
+                            <p class="empty-copy">新增一項待辦，開始安排你的步調。</p>
+                        </div>
+                    </section>
 
-        <div class="list-heading">
-          <h2>我的清單</h2>
-          <div class="task-counts" aria-live="polite" aria-atomic="true">
-            <span>共 <strong id="total-count">0</strong> 項</span>
-            <span class="count-divider" aria-hidden="true"></span>
-            <span>未完成 <strong id="active-count">0</strong> 項</span>
-          </div>
-        </div>
+                    <section class="timer-card" aria-labelledby="timer-title">
+                        <div class="timer-heading">
+                            <h2 id="timer-title">番茄鐘</h2>
+                            <label class="duration-label" for="duration-input">
+                                <input
+                                    id="duration-input"
+                                    type="number"
+                                    inputmode="numeric"
+                                    min="1"
+                                    max="180"
+                                    step="1"
+                                    value="30"
+                                    required
+                                    aria-label="專注分鐘數"
+                                >
+                                <span>分鐘</span>
+                            </label>
+                        </div>
 
-        <ul class="todo-list" id="todo-list" aria-label="待辦事項清單"></ul>
-        <div class="empty-state" id="empty-state">
-          <span class="empty-icon" aria-hidden="true">✓</span>
-          <p class="empty-title">清單還是空的</p>
-          <p class="empty-copy">新增一項待辦，開始安排你的步調。</p>
-        </div>
+                        <label class="timer-label" for="focus-task-select">專注目標</label>
+                        <select class="focus-task-select" id="focus-task-select">
+                            <option value="">請選擇一項未完成事項</option>
+                        </select>
 
-        <section class="timer-card" aria-labelledby="timer-title">
-          <div class="timer-heading">
-            <div>
-              <p class="eyebrow">專注時間</p>
-              <h2 id="timer-title">番茄鐘</h2>
+                        <p class="timer-display" id="timer-display" role="timer" aria-label="剩餘時間" aria-live="off">
+                            30:00
+                        </p>
+                        <p class="timer-status" id="timer-status" role="status" aria-live="polite">
+                            請先從清單選擇一項未完成事項。
+                        </p>
+
+                        <div class="timer-actions">
+                            <button class="timer-button timer-primary" id="timer-start" type="button">開始專注</button>
+                            <button class="timer-button timer-primary" id="timer-pause" type="button" hidden>
+                                暫停
+                            </button>
+                            <button class="timer-button timer-primary" id="timer-resume" type="button" hidden>
+                                繼續
+                            </button>
+                            <button class="timer-button timer-secondary" id="timer-reset" type="button" disabled>
+                                重設
+                            </button>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="dashboard-column">
+                    <section class="records-card" aria-labelledby="records-title">
+                        <div class="records-heading">
+                            <h2 id="records-title">最近專注紀錄</h2>
+                            <span>最近 5 筆</span>
+                        </div>
+                        <p class="records-empty" id="records-empty">完成一輪專注後，紀錄會顯示在這裡。</p>
+                        <ol class="record-list" id="record-list" aria-label="最近完成的專注紀錄"></ol>
+                    </section>
+
+                    <section class="report-card" aria-labelledby="report-title">
+                        <div class="report-heading">
+                            <div>
+                                <h2 id="report-title">每日專注報表</h2>
+                            </div>
+                            <label class="report-date-label" for="report-date">
+                                <span>選擇日期</span>
+                                <input id="report-date" type="date">
+                            </label>
+                        </div>
+                        <div class="report-metrics" aria-live="polite" aria-atomic="true">
+                            <div class="report-metric">
+                                <span>專注總分鐘</span>
+                                <strong id="report-total-minutes">0</strong>
+                                <small>分鐘</small>
+                            </div>
+                            <div class="report-metric">
+                                <span>完成次數</span>
+                                <strong id="report-completion-count">0</strong>
+                                <small>次</small>
+                            </div>
+                        </div>
+
+                        <h3 class="report-subtitle">各任務專注時間</h3>
+                        <p class="report-empty" id="report-empty">所選日期沒有專注紀錄。</p>
+                        <ol class="report-task-chart" id="report-task-chart" aria-label="各任務專注時間長條圖"></ol>
+                    </section>
+                </div>
             </div>
-            <span class="timer-duration" id="timer-duration">一般模式・25 分鐘</span>
-          </div>
-
-          <label class="timer-label" for="focus-task-select">專注目標</label>
-          <select class="focus-task-select" id="focus-task-select">
-            <option value="">請選擇一項未完成事項</option>
-          </select>
-
-          <label class="test-mode-option" for="test-mode-toggle">
-            <input id="test-mode-toggle" type="checkbox">
-            <span>10 秒測試模式</span>
-          </label>
-
-          <p class="timer-display" id="timer-display" role="timer" aria-label="剩餘時間" aria-live="off">25:00</p>
-          <p class="timer-status" id="timer-status" role="status" aria-live="polite">
-            請先從清單選擇一項未完成事項。
-          </p>
-
-          <div class="timer-actions">
-            <button class="timer-button timer-primary" id="timer-start" type="button">開始專注</button>
-            <button class="timer-button timer-primary" id="timer-pause" type="button" hidden>暫停</button>
-            <button class="timer-button timer-primary" id="timer-resume" type="button" hidden>繼續</button>
-            <button class="timer-button timer-secondary" id="timer-reset" type="button" disabled>重設</button>
-          </div>
-        </section>
-
-        <section class="records-card" aria-labelledby="records-title">
-          <div class="records-heading">
-            <h2 id="records-title">最近專注紀錄</h2>
-            <span>最近 5 筆</span>
-          </div>
-          <p class="records-empty" id="records-empty">完成一輪專注後，紀錄會顯示在這裡。</p>
-          <ol class="record-list" id="record-list" aria-label="最近完成的專注紀錄"></ol>
-        </section>
-
-        <section class="report-card" aria-labelledby="report-title">
-          <div class="report-heading">
-            <div>
-              <p class="eyebrow">每日摘要</p>
-              <h2 id="report-title">每日專注報表</h2>
-            </div>
-            <label class="report-date-label" for="report-date">
-              <span>選擇日期</span>
-              <input id="report-date" type="date">
-            </label>
-          </div>
-          <p class="report-note">只統計正式模式完成紀錄；10 秒測試模式紀錄不納入正式報表。跨午夜的專注依完成日期歸屬。</p>
-
-          <div class="report-metrics" aria-live="polite" aria-atomic="true">
-            <div class="report-metric">
-              <span>正式專注總分鐘</span>
-              <strong id="report-total-minutes">0</strong>
-              <small>分鐘</small>
-            </div>
-            <div class="report-metric">
-              <span>完成次數</span>
-              <strong id="report-completion-count">0</strong>
-              <small>次</small>
-            </div>
-          </div>
-
-          <h3 class="report-subtitle">各任務專注時間</h3>
-          <p class="report-empty" id="report-empty">所選日期沒有正式專注紀錄。</p>
-          <ol class="report-task-chart" id="report-task-chart" aria-label="各任務正式專注時間長條圖"></ol>
-        </section>
-
-        <p class="list-note">完成一件小事，也是向前一步。</p>
-      </section>
-
-      <footer class="page-footer">簡單規劃，專注當下。</footer>
-    </main>
-  </body>
+        </main>
+    </body>
 </html>

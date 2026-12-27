@@ -1,661 +1,664 @@
-"use strict";
+'use strict';
 
-const form = document.querySelector("#todo-form");
-const input = document.querySelector("#todo-input");
-const message = document.querySelector("#form-message");
-const list = document.querySelector("#todo-list");
-const emptyState = document.querySelector("#empty-state");
-const totalCount = document.querySelector("#total-count");
-const activeCount = document.querySelector("#active-count");
-const focusTaskSelect = document.querySelector("#focus-task-select");
-const testModeToggle = document.querySelector("#test-mode-toggle");
-const timerDuration = document.querySelector("#timer-duration");
-const timerDisplay = document.querySelector("#timer-display");
-const timerStatus = document.querySelector("#timer-status");
-const timerStartButton = document.querySelector("#timer-start");
-const timerPauseButton = document.querySelector("#timer-pause");
-const timerResumeButton = document.querySelector("#timer-resume");
-const timerResetButton = document.querySelector("#timer-reset");
-const storageMessage = document.querySelector("#storage-message");
-const recordsEmpty = document.querySelector("#records-empty");
-const recordList = document.querySelector("#record-list");
-const reportDateInput = document.querySelector("#report-date");
-const reportTotalMinutes = document.querySelector("#report-total-minutes");
-const reportCompletionCount = document.querySelector("#report-completion-count");
-const reportEmpty = document.querySelector("#report-empty");
-const reportTaskChart = document.querySelector("#report-task-chart");
+const form = document.querySelector('#todo-form');
+const input = document.querySelector('#todo-input');
+const message = document.querySelector('#form-message');
+const list = document.querySelector('#todo-list');
+const emptyState = document.querySelector('#empty-state');
+const totalCount = document.querySelector('#total-count');
+const activeCount = document.querySelector('#active-count');
+const focusTaskSelect = document.querySelector('#focus-task-select');
+const durationInput = document.querySelector('#duration-input');
+const timerDisplay = document.querySelector('#timer-display');
+const timerStatus = document.querySelector('#timer-status');
+const timerStartButton = document.querySelector('#timer-start');
+const timerPauseButton = document.querySelector('#timer-pause');
+const timerResumeButton = document.querySelector('#timer-resume');
+const timerResetButton = document.querySelector('#timer-reset');
+const storageMessage = document.querySelector('#storage-message');
+const recordsEmpty = document.querySelector('#records-empty');
+const recordList = document.querySelector('#record-list');
+const reportDateInput = document.querySelector('#report-date');
+const reportTotalMinutes = document.querySelector('#report-total-minutes');
+const reportCompletionCount = document.querySelector('#report-completion-count');
+const reportEmpty = document.querySelector('#report-empty');
+const reportTaskChart = document.querySelector('#report-task-chart');
 
 const tasks = [];
 const focusRecords = [];
 const storageKeys = {
-  tasks: "focusflow.tasks.v1",
-  records: "focusflow.focus-records.v1",
+    tasks: 'focusflow.tasks.v1',
+    records: 'focusflow.focus-records.v1'
 };
-const storageWritable = { tasks: true, records: true };
+const storageWritable = {tasks: true, records: true};
 const storageIssues = new Map();
-let nextTaskId = 1;
-let selectedTaskId = "";
+const durationKey = 'focusflow.duration-minutes.v1';
+let focusDurationMinutes = 30;
+let selectedTaskId = '';
 let lockedTaskId = null;
-let timerState = "idle";
-let remainingMs = 25 * 60 * 1000;
+let lockedTask = null;
+let timerState = 'idle';
+let remainingMs = 30 * 60_000;
 let deadlineAt = null;
 let intervalId = null;
-let lockedTestMode = false;
 let activeDurationMs = null;
-let completedTaskName = "";
+let completedTaskName = '';
 let sessionStartedAt = null;
 let focusSegmentStartedAt = null;
 let accumulatedFocusMs = 0;
 
 function renderStorageMessage() {
-  storageMessage.textContent = [...storageIssues.values()].join(" ");
-  storageMessage.hidden = storageIssues.size === 0;
+    storageMessage.textContent = [...storageIssues.values()].join(' ');
+    storageMessage.hidden = storageIssues.size === 0;
 }
 
 function setStorageIssue(key, text) {
-  storageIssues.set(key, text);
-  renderStorageMessage();
+    storageIssues.set(key, text);
+    renderStorageMessage();
 }
 
 function clearStorageIssue(key) {
-  storageIssues.delete(key);
-  renderStorageMessage();
+    storageIssues.delete(key);
+    renderStorageMessage();
+}
+
+function isEntityId(value) {
+    return (typeof value === 'string' && value.length > 0) || (Number.isSafeInteger(value) && value > 0);
 }
 
 function isStoredTask(value) {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Number.isSafeInteger(value.id) &&
-    value.id > 0 &&
-    typeof value.text === "string" &&
-    value.text.trim().length > 0 &&
-    typeof value.completed === "boolean"
-  );
+    return (
+        value !== null &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        isEntityId(value.id) &&
+        typeof value.text === 'string' &&
+        value.text.trim().length > 0 &&
+        typeof value.completed === 'boolean'
+    );
 }
 
 function isStoredFocusRecord(value) {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    typeof value.id === "string" &&
-    value.id.length > 0 &&
-    Number.isSafeInteger(value.taskId) &&
-    value.taskId > 0 &&
-    typeof value.taskName === "string" &&
-    value.taskName.length > 0 &&
-    typeof value.startedAt === "string" &&
-    Number.isFinite(Date.parse(value.startedAt)) &&
-    typeof value.endedAt === "string" &&
-    Number.isFinite(Date.parse(value.endedAt)) &&
-    Number.isSafeInteger(value.plannedDurationSeconds) &&
-    value.plannedDurationSeconds > 0 &&
-    Number.isSafeInteger(value.focusedSeconds) &&
-    value.focusedSeconds >= 0 &&
-    typeof value.isTestMode === "boolean"
-  );
+    return (
+        value !== null &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        typeof value.id === 'string' &&
+        value.id.length > 0 &&
+        isEntityId(value.taskId) &&
+        typeof value.taskName === 'string' &&
+        value.taskName.length > 0 &&
+        typeof value.startedAt === 'string' &&
+        Number.isFinite(Date.parse(value.startedAt)) &&
+        typeof value.endedAt === 'string' &&
+        Number.isFinite(Date.parse(value.endedAt)) &&
+        Number.isSafeInteger(value.plannedDurationSeconds) &&
+        value.plannedDurationSeconds > 0 &&
+        Number.isSafeInteger(value.focusedSeconds) &&
+        value.focusedSeconds >= 0 &&
+        (value.isTestMode === undefined || typeof value.isTestMode === 'boolean')
+    );
 }
 
 function loadStoredItems(collectionName, validator, label) {
-  try {
-    const storedValue = window.localStorage.getItem(storageKeys[collectionName]);
-    if (storedValue === null) {
-      return [];
-    }
+    try {
+        const storedValue = window.localStorage.getItem(storageKeys[collectionName]);
+        if (storedValue === null) {
+            return [];
+        }
 
-    const parsedValue = JSON.parse(storedValue);
-    if (!Array.isArray(parsedValue) || !parsedValue.every(validator)) {
-      throw new TypeError("Stored data does not match the expected format.");
-    }
+        const parsedValue = JSON.parse(storedValue);
+        if (!Array.isArray(parsedValue) || !parsedValue.every(validator)) {
+            throw new TypeError('Stored data does not match the expected format.');
+        }
 
-    const ids = parsedValue.map((item) => item.id);
-    if (new Set(ids).size !== ids.length) {
-      throw new TypeError("Stored data contains duplicate IDs.");
+        const ids = parsedValue.map((item) => String(item.id));
+        if (new Set(ids).size !== ids.length) {
+            throw new TypeError('Stored data contains duplicate IDs.');
+        }
+        return parsedValue;
+    } catch (error) {
+        storageWritable[collectionName] = false;
+        setStorageIssue(
+            `${collectionName}-read`,
+            `無法讀取或解析已儲存的${label}；為避免覆蓋原資料，已暫停保存這類資料。`
+        );
+        console.error(`FocusFlow ${label} storage could not be loaded.`, error);
+        return [];
     }
-    return parsedValue;
-  } catch (error) {
-    storageWritable[collectionName] = false;
-    setStorageIssue(
-      `${collectionName}-read`,
-      `無法讀取或解析已儲存的${label}；為避免覆蓋原資料，已暫停保存這類資料。`,
-    );
-    console.error(`FocusFlow ${label} storage could not be loaded.`, error);
-    return [];
-  }
 }
 
 function saveStoredItems(collectionName, items, label) {
-  if (!storageWritable[collectionName]) {
-    return;
-  }
+    if (!storageWritable[collectionName]) {
+        return;
+    }
 
-  try {
-    window.localStorage.setItem(storageKeys[collectionName], JSON.stringify(items));
-    clearStorageIssue(`${collectionName}-write`);
-  } catch (error) {
-    setStorageIssue(
-      `${collectionName}-write`,
-      `儲存${label}失敗；本次變更目前只保留在頁面開啟期間。`,
-    );
-    console.error(`FocusFlow ${label} could not be saved.`, error);
-  }
+    try {
+        window.localStorage.setItem(storageKeys[collectionName], JSON.stringify(items));
+        clearStorageIssue(`${collectionName}-write`);
+    } catch (error) {
+        setStorageIssue(`${collectionName}-write`, `儲存${label}失敗；本次變更目前只保留在頁面開啟期間。`);
+        console.error(`FocusFlow ${label} could not be saved.`, error);
+    }
 }
 
 function loadSavedData() {
-  tasks.push(...loadStoredItems("tasks", isStoredTask, "待辦事項"));
-  focusRecords.push(...loadStoredItems("records", isStoredFocusRecord, "專注紀錄"));
-  nextTaskId = tasks.reduce((nextId, task) => Math.max(nextId, task.id + 1), 1);
+    tasks.push(...loadStoredItems('tasks', isStoredTask, '待辦事項').map((task) => ({...task, id: String(task.id)})));
+    focusRecords.push(
+        ...loadStoredItems('records', isStoredFocusRecord, '專注紀錄').map((record) => ({
+            ...record,
+            taskId: String(record.taskId)
+        }))
+    );
 }
 
 function isTimerLocked() {
-  return timerState === "running" || timerState === "paused";
+    return timerState === 'running' || timerState === 'paused';
 }
 
-function getModeDuration(testMode = testModeToggle.checked) {
-  return testMode ? 10 * 1000 : 25 * 60 * 1000;
+function getFocusDuration() {
+    return focusDurationMinutes * 60_000;
+}
+
+function isValidDuration(minutes) {
+    return Number.isInteger(minutes) && minutes >= Number(durationInput.min) && minutes <= Number(durationInput.max);
+}
+
+function loadDuration() {
+    try {
+        const stored = Number(localStorage.getItem(durationKey));
+        if (isValidDuration(stored)) {
+            focusDurationMinutes = stored;
+        }
+    } catch (error) {
+        console.warn('FocusFlow could not read the saved duration.', error);
+    }
+    durationInput.value = String(focusDurationMinutes);
+    remainingMs = getFocusDuration();
 }
 
 function formatTime(milliseconds) {
-  const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
 function getLocalDateKey(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
 function formatMinutesFromSeconds(seconds) {
-  const minutes = seconds / 60;
-  return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
+    const minutes = seconds / 60;
+    return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
 }
 
 function renderRecentRecords() {
-  recordList.replaceChildren();
-  const recentRecords = [...focusRecords]
-    .sort((first, second) => Date.parse(second.endedAt) - Date.parse(first.endedAt))
-    .slice(0, 5);
+    recordList.replaceChildren();
+    const recentRecords = focusRecords
+        .filter((record) => !record.isTestMode)
+        .sort((first, second) => Date.parse(second.endedAt) - Date.parse(first.endedAt))
+        .slice(0, 5);
 
-  recordsEmpty.hidden = recentRecords.length > 0;
-  recordList.hidden = recentRecords.length === 0;
+    recordsEmpty.hidden = recentRecords.length > 0;
+    recordList.hidden = recentRecords.length === 0;
 
-  for (const record of recentRecords) {
-    const item = document.createElement("li");
-    item.className = "record-item";
+    for (const record of recentRecords) {
+        const item = document.createElement('li');
+        item.className = 'record-item';
 
-    const taskName = document.createElement("span");
-    taskName.className = "record-task-name";
-    taskName.textContent = record.taskName;
+        const taskName = document.createElement('span');
+        taskName.className = 'record-task-name';
+        taskName.textContent = record.taskName;
 
-    const details = document.createElement("span");
-    details.className = "record-details";
-    const duration = record.isTestMode
-      ? `${record.plannedDurationSeconds} 秒・測試模式`
-      : `${record.plannedDurationSeconds / 60} 分鐘`;
-    details.textContent = `${duration}・${new Date(record.endedAt).toLocaleString("zh-TW")}`;
+        const details = document.createElement('span');
+        details.className = 'record-details';
+        const duration = `${formatMinutesFromSeconds(record.plannedDurationSeconds)} 分鐘`;
+        details.textContent = `${duration}・${new Date(record.endedAt).toLocaleString('zh-TW')}`;
 
-    item.append(taskName, details);
-    recordList.append(item);
-  }
+        item.append(taskName, details);
+        recordList.append(item);
+    }
 }
 
 function renderDailyReport() {
-  const selectedDate = reportDateInput.value;
-  const dailyRecords = focusRecords.filter(
-    (record) =>
-      !record.isTestMode &&
-      getLocalDateKey(new Date(record.endedAt)) === selectedDate,
-  );
-  const totalFocusedSeconds = dailyRecords.reduce(
-    (total, record) => total + record.focusedSeconds,
-    0,
-  );
-  const secondsByTask = new Map();
+    const selectedDate = reportDateInput.value;
+    const dailyRecords = focusRecords.filter(
+        (record) => !record.isTestMode && getLocalDateKey(new Date(record.endedAt)) === selectedDate
+    );
+    const totalFocusedSeconds = dailyRecords.reduce((total, record) => total + record.focusedSeconds, 0);
+    const secondsByTask = new Map();
 
-  for (const record of dailyRecords) {
-    const taskSummary = secondsByTask.get(record.taskId) || {
-      taskName: record.taskName,
-      seconds: 0,
-    };
-    taskSummary.seconds += record.focusedSeconds;
-    secondsByTask.set(record.taskId, taskSummary);
-  }
+    for (const record of dailyRecords) {
+        const taskSummary = secondsByTask.get(record.taskId) || {
+            taskName: record.taskName,
+            seconds: 0
+        };
+        taskSummary.seconds += record.focusedSeconds;
+        secondsByTask.set(record.taskId, taskSummary);
+    }
 
-  reportTotalMinutes.textContent = formatMinutesFromSeconds(totalFocusedSeconds);
-  reportCompletionCount.textContent = String(dailyRecords.length);
-  reportTaskChart.replaceChildren();
+    reportTotalMinutes.textContent = formatMinutesFromSeconds(totalFocusedSeconds);
+    reportCompletionCount.textContent = String(dailyRecords.length);
+    reportTaskChart.replaceChildren();
 
-  const taskSummaries = [...secondsByTask.values()].sort(
-    (first, second) => second.seconds - first.seconds,
-  );
-  reportEmpty.hidden = dailyRecords.length > 0;
-  reportTaskChart.hidden = taskSummaries.length === 0;
-  const longestTaskSeconds =
-    taskSummaries.length > 0 ? taskSummaries[0].seconds : 0;
+    const taskSummaries = [...secondsByTask.values()].sort((first, second) => second.seconds - first.seconds);
+    reportEmpty.hidden = dailyRecords.length > 0;
+    reportTaskChart.hidden = taskSummaries.length === 0;
+    const longestTaskSeconds = taskSummaries.length > 0 ? taskSummaries[0].seconds : 0;
 
-  for (const taskSummary of taskSummaries) {
-    const item = document.createElement("li");
-    item.className = "report-task-row";
+    for (const taskSummary of taskSummaries) {
+        const item = document.createElement('li');
+        item.className = 'report-task-row';
 
-    const name = document.createElement("span");
-    name.className = "report-task-name";
-    name.textContent = taskSummary.taskName;
+        const name = document.createElement('span');
+        name.className = 'report-task-name';
+        name.textContent = taskSummary.taskName;
 
-    const barTrack = document.createElement("span");
-    barTrack.className = "report-bar-track";
-    barTrack.setAttribute("aria-hidden", "true");
+        const barTrack = document.createElement('span');
+        barTrack.className = 'report-bar-track';
+        barTrack.setAttribute('aria-hidden', 'true');
 
-    const bar = document.createElement("span");
-    bar.className = "report-bar";
-    bar.style.width =
-      longestTaskSeconds > 0
-        ? `${(taskSummary.seconds / longestTaskSeconds) * 100}%`
-        : "0%";
-    barTrack.append(bar);
+        const bar = document.createElement('span');
+        bar.className = 'report-bar';
+        bar.style.width = longestTaskSeconds > 0 ? `${(taskSummary.seconds / longestTaskSeconds) * 100}%` : '0%';
+        barTrack.append(bar);
 
-    const duration = document.createElement("span");
-    duration.className = "report-task-duration";
-    duration.textContent = `${formatMinutesFromSeconds(taskSummary.seconds)} 分鐘`;
+        const duration = document.createElement('span');
+        duration.className = 'report-task-duration';
+        duration.textContent = `${formatMinutesFromSeconds(taskSummary.seconds)} 分鐘`;
 
-    item.append(name, barTrack, duration);
-    reportTaskChart.append(item);
-  }
+        item.append(name, barTrack, duration);
+        reportTaskChart.append(item);
+    }
 }
 
 function renderTimerDisplay() {
-  timerDisplay.textContent = formatTime(remainingMs);
+    timerDisplay.textContent = formatTime(remainingMs);
 }
 
 function renderFocusTaskOptions() {
-  const availableTasks = tasks.filter((task) => !task.completed);
-  const selectedValue = isTimerLocked() ? String(lockedTaskId) : selectedTaskId;
-  const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = "請選擇一項未完成事項";
-  focusTaskSelect.replaceChildren(placeholder);
+    const availableTasks = tasks.filter((task) => !task.completed);
+    const selectedValue = isTimerLocked() ? String(lockedTaskId) : selectedTaskId;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '請選擇一項未完成事項';
+    focusTaskSelect.replaceChildren(placeholder);
 
-  for (const task of availableTasks) {
-    const option = document.createElement("option");
-    option.value = String(task.id);
-    option.textContent = task.text;
-    focusTaskSelect.append(option);
-  }
-
-  if (availableTasks.some((task) => String(task.id) === selectedValue)) {
-    focusTaskSelect.value = selectedValue;
-  } else {
-    focusTaskSelect.value = "";
-    if (!isTimerLocked()) {
-      selectedTaskId = "";
+    for (const task of availableTasks) {
+        const option = document.createElement('option');
+        option.value = String(task.id);
+        option.textContent = task.text;
+        focusTaskSelect.append(option);
     }
-  }
+
+    if (availableTasks.some((task) => String(task.id) === selectedValue)) {
+        focusTaskSelect.value = selectedValue;
+    } else {
+        focusTaskSelect.value = '';
+        if (!isTimerLocked()) {
+            selectedTaskId = '';
+        }
+    }
 }
 
 function renderTimerControls() {
-  const locked = isTimerLocked();
-  const selectedTask = tasks.find(
-    (task) => String(task.id) === selectedTaskId && !task.completed,
-  );
-  const duration = locked ? activeDurationMs : getModeDuration();
+    const locked = isTimerLocked();
+    const selectedTask = tasks.find((task) => String(task.id) === selectedTaskId && !task.completed);
 
-  focusTaskSelect.disabled = locked;
-  testModeToggle.disabled = locked;
-  timerDuration.textContent =
-    duration === 10 * 1000 ? "測試模式・10 秒" : "一般模式・25 分鐘";
-  timerStartButton.hidden = timerState !== "idle";
-  timerStartButton.disabled = !selectedTask;
-  timerPauseButton.hidden = timerState !== "running";
-  timerResumeButton.hidden = timerState !== "paused";
-  timerResetButton.disabled = timerState === "idle";
+    focusTaskSelect.disabled = locked;
+    durationInput.disabled = locked;
+    timerStartButton.hidden = timerState !== 'idle';
+    timerStartButton.disabled = !selectedTask || !durationInput.validity.valid;
+    timerPauseButton.hidden = timerState !== 'running';
+    timerResumeButton.hidden = timerState !== 'paused';
+    timerResetButton.disabled = timerState === 'idle';
 
-  if (timerState === "running") {
-    const task = tasks.find((item) => item.id === lockedTaskId);
-    timerStatus.textContent = `專注中：${task ? task.text : "專注目標"}（任務與模式已鎖定）`;
-  } else if (timerState === "paused") {
-    const task = tasks.find((item) => item.id === lockedTaskId);
-    timerStatus.textContent = `已暫停：${task ? task.text : "專注目標"}（任務與模式仍鎖定）`;
-  } else if (timerState === "completed") {
-    timerStatus.textContent = `專注完成！「${completedTaskName}」的計時已結束。`;
-  } else if (selectedTask) {
-    timerStatus.textContent = `準備就緒，專注目標：${selectedTask.text}`;
-  } else {
-    timerStatus.textContent = "請先從清單選擇一項未完成事項。";
-  }
+    if (timerState === 'running') {
+        timerStatus.textContent = `專注中：${lockedTask.text}（任務與時長已鎖定）`;
+    } else if (timerState === 'paused') {
+        timerStatus.textContent = `已暫停：${lockedTask.text}（任務與時長仍鎖定）`;
+    } else if (timerState === 'completed') {
+        timerStatus.textContent = `專注完成！「${completedTaskName}」的計時已結束。`;
+    } else if (!durationInput.validity.valid) {
+        timerStatus.textContent = '請輸入 1 到 180 之間的整數分鐘。';
+    } else if (selectedTask) {
+        timerStatus.textContent = `準備就緒，專注目標：${selectedTask.text}`;
+    } else {
+        timerStatus.textContent = '請先從清單選擇一項未完成事項。';
+    }
 
-  renderTimerDisplay();
+    renderTimerDisplay();
 }
 
 function renderTasks() {
-  list.replaceChildren();
+    list.replaceChildren();
 
-  const orderedTasks = [
-    ...tasks.filter((task) => !task.completed),
-    ...tasks.filter((task) => task.completed),
-  ];
+    const orderedTasks = [...tasks.filter((task) => !task.completed), ...tasks.filter((task) => task.completed)];
 
-  for (const task of orderedTasks) {
-    const item = document.createElement("li");
-    item.className = "todo-item";
-    if (task.completed) {
-      item.classList.add("is-completed");
+    for (const task of orderedTasks) {
+        const item = document.createElement('li');
+        item.className = 'todo-item';
+        if (task.completed) {
+            item.classList.add('is-completed');
+        }
+
+        const checkbox = document.createElement('input');
+        checkbox.className = 'todo-checkbox';
+        checkbox.type = 'checkbox';
+        checkbox.checked = task.completed;
+        checkbox.dataset.action = 'toggle';
+        checkbox.dataset.taskId = String(task.id);
+        const taskIsLocked = isTimerLocked() && task.id === lockedTaskId;
+        checkbox.disabled = taskIsLocked;
+        checkbox.setAttribute('aria-label', task.completed ? `將「${task.text}」恢復未完成` : `完成「${task.text}」`);
+        if (taskIsLocked) {
+            checkbox.title = '專注計時期間無法變更此任務';
+        }
+
+        const text = document.createElement('span');
+        text.className = 'todo-text';
+        text.textContent = task.text;
+
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'delete-button';
+        deleteButton.type = 'button';
+        deleteButton.textContent = '刪除';
+        deleteButton.dataset.action = 'delete';
+        deleteButton.dataset.taskId = String(task.id);
+        deleteButton.disabled = taskIsLocked;
+        deleteButton.setAttribute('aria-label', `刪除「${task.text}」`);
+        if (taskIsLocked) {
+            deleteButton.title = '專注計時期間無法刪除此任務';
+        }
+
+        item.append(checkbox, text, deleteButton);
+        list.append(item);
     }
 
-    const checkbox = document.createElement("input");
-    checkbox.className = "todo-checkbox";
-    checkbox.type = "checkbox";
-    checkbox.checked = task.completed;
-    checkbox.dataset.action = "toggle";
-    checkbox.dataset.taskId = String(task.id);
-    const taskIsLocked = isTimerLocked() && task.id === lockedTaskId;
-    checkbox.disabled = taskIsLocked;
-    checkbox.setAttribute(
-      "aria-label",
-      task.completed ? `將「${task.text}」恢復未完成` : `完成「${task.text}」`,
-    );
-    if (taskIsLocked) {
-      checkbox.title = "專注計時期間無法變更此任務";
-    }
-
-    const text = document.createElement("span");
-    text.className = "todo-text";
-    text.textContent = task.text;
-
-    const deleteButton = document.createElement("button");
-    deleteButton.className = "delete-button";
-    deleteButton.type = "button";
-    deleteButton.textContent = "刪除";
-    deleteButton.dataset.action = "delete";
-    deleteButton.dataset.taskId = String(task.id);
-    deleteButton.disabled = taskIsLocked;
-    deleteButton.setAttribute("aria-label", `刪除「${task.text}」`);
-    if (taskIsLocked) {
-      deleteButton.title = "專注計時期間無法刪除此任務";
-    }
-
-    item.append(checkbox, text, deleteButton);
-    list.append(item);
-  }
-
-  const remaining = tasks.filter((task) => !task.completed).length;
-  totalCount.textContent = String(tasks.length);
-  activeCount.textContent = String(remaining);
-  emptyState.hidden = tasks.length > 0;
-  list.hidden = tasks.length === 0;
-  renderFocusTaskOptions();
-  renderTimerControls();
-  renderRecentRecords();
-  renderDailyReport();
+    const remaining = tasks.filter((task) => !task.completed).length;
+    totalCount.textContent = String(tasks.length);
+    activeCount.textContent = String(remaining);
+    emptyState.hidden = tasks.length > 0;
+    list.hidden = tasks.length === 0;
+    renderFocusTaskOptions();
+    renderTimerControls();
+    renderRecentRecords();
+    renderDailyReport();
 }
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
+form.addEventListener('submit', (event) => {
+    event.preventDefault();
 
-  const text = input.value.trim();
-  if (!text) {
-    message.textContent = "請輸入待辦事項後再新增。";
-    input.value = "";
+    const text = input.value.trim();
+    if (!text) {
+        message.textContent = '請輸入待辦事項後再新增。';
+        input.value = '';
+        input.focus();
+        return;
+    }
+
+    const task = {id: createRecordId(), text, completed: false};
+    message.textContent = '';
+    input.value = '';
+    tasks.push(task);
+    saveStoredItems('tasks', tasks, '待辦事項');
+    renderTasks();
     input.focus();
-    return;
-  }
-
-  tasks.push({
-    id: nextTaskId,
-    text,
-    completed: false,
-  });
-  nextTaskId += 1;
-
-  message.textContent = "";
-  input.value = "";
-  saveStoredItems("tasks", tasks, "待辦事項");
-  renderTasks();
-  input.focus();
 });
 
-list.addEventListener("change", (event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLInputElement) || target.dataset.action !== "toggle") {
-    return;
-  }
+list.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.dataset.action !== 'toggle') {
+        return;
+    }
 
-  const taskId = Number(target.dataset.taskId);
-  const task = tasks.find((item) => item.id === taskId);
-  if (!task) {
-    return;
-  }
+    const taskId = target.dataset.taskId;
+    const task = tasks.find((item) => item.id === taskId);
+    if (!task) {
+        return;
+    }
 
-  if (isTimerLocked() && task.id === lockedTaskId) {
-    target.checked = task.completed;
-    return;
-  }
+    if (isTimerLocked() && task.id === lockedTaskId) {
+        target.checked = task.completed;
+        return;
+    }
 
-  task.completed = target.checked;
-  if (task.completed && selectedTaskId === String(task.id)) {
-    selectedTaskId = "";
-  }
-  saveStoredItems("tasks", tasks, "待辦事項");
-  renderTasks();
+    task.completed = target.checked;
+    if (task.completed && selectedTaskId === String(task.id)) {
+        selectedTaskId = '';
+    }
+    saveStoredItems('tasks', tasks, '待辦事項');
+    renderTasks();
 });
 
-list.addEventListener("click", (event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLButtonElement) || target.dataset.action !== "delete") {
-    return;
-  }
+list.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement) || target.dataset.action !== 'delete') {
+        return;
+    }
 
-  const taskId = Number(target.dataset.taskId);
-  if (isTimerLocked() && taskId === lockedTaskId) {
-    return;
-  }
+    const taskId = target.dataset.taskId;
+    if (isTimerLocked() && taskId === lockedTaskId) {
+        return;
+    }
 
-  const taskIndex = tasks.findIndex((item) => item.id === taskId);
-  if (taskIndex === -1) {
-    return;
-  }
+    const taskIndex = tasks.findIndex((item) => item.id === taskId);
+    if (taskIndex === -1) {
+        return;
+    }
 
-  tasks.splice(taskIndex, 1);
-  if (selectedTaskId === String(taskId)) {
-    selectedTaskId = "";
-  }
-  saveStoredItems("tasks", tasks, "待辦事項");
-  renderTasks();
+    tasks.splice(taskIndex, 1);
+    if (selectedTaskId === String(taskId)) {
+        selectedTaskId = '';
+    }
+    saveStoredItems('tasks', tasks, '待辦事項');
+    renderTasks();
 });
 
-input.addEventListener("input", () => {
-  if (message.textContent) {
-    message.textContent = "";
-  }
+input.addEventListener('input', () => {
+    if (message.textContent) {
+        message.textContent = '';
+    }
 });
 
 function stopTimerInterval() {
-  if (intervalId !== null) {
-    window.clearInterval(intervalId);
-    intervalId = null;
-  }
+    if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+    }
 }
 
 function createRecordId() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  return `focus-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+    }
+    return `focus-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function completeTimer(recordCompletion = true) {
-  if (timerState !== "running" || lockedTaskId === null) {
-    return;
-  }
+function completeTimer() {
+    if (timerState !== 'running' || lockedTaskId === null) {
+        return;
+    }
 
-  const endedAt = Date.now();
-  if (focusSegmentStartedAt !== null) {
-    accumulatedFocusMs += Math.max(0, endedAt - focusSegmentStartedAt);
+    const endedAt = deadlineAt;
+    if (focusSegmentStartedAt !== null) {
+        accumulatedFocusMs += Math.max(0, endedAt - focusSegmentStartedAt);
+        focusSegmentStartedAt = null;
+    }
+
+    stopTimerInterval();
+    remainingMs = 0;
+    deadlineAt = null;
+    timerState = 'completed';
+    const task = lockedTask;
+    completedTaskName = task ? task.text : '專注目標';
+
+    if (task && sessionStartedAt !== null && activeDurationMs !== null) {
+        const record = {
+            id: createRecordId(),
+            taskId: task.id,
+            taskName: task.text,
+            startedAt: new Date(sessionStartedAt).toISOString(),
+            endedAt: new Date(endedAt).toISOString(),
+            plannedDurationSeconds: activeDurationMs / 1000,
+            focusedSeconds: Math.floor(Math.min(activeDurationMs, accumulatedFocusMs) / 1000)
+        };
+        focusRecords.unshift(record);
+        saveStoredItems('records', focusRecords, '專注紀錄');
+    }
+
+    lockedTaskId = null;
+    lockedTask = null;
+    sessionStartedAt = null;
     focusSegmentStartedAt = null;
-  }
-
-  stopTimerInterval();
-  remainingMs = 0;
-  deadlineAt = null;
-  timerState = "completed";
-  const task = tasks.find((item) => item.id === lockedTaskId);
-  completedTaskName = task ? task.text : "專注目標";
-
-  if (recordCompletion && task && sessionStartedAt !== null && activeDurationMs !== null) {
-    const record = {
-      id: createRecordId(),
-      taskId: task.id,
-      taskName: task.text,
-      startedAt: new Date(sessionStartedAt).toISOString(),
-      endedAt: new Date(endedAt).toISOString(),
-      plannedDurationSeconds: activeDurationMs / 1000,
-      focusedSeconds: Math.floor(
-        Math.min(activeDurationMs, accumulatedFocusMs) / 1000,
-      ),
-      isTestMode: lockedTestMode,
-    };
-    focusRecords.unshift(record);
-    saveStoredItems("records", focusRecords, "專注紀錄");
-  }
-
-  lockedTaskId = null;
-  sessionStartedAt = null;
-  focusSegmentStartedAt = null;
-  accumulatedFocusMs = 0;
-  renderTasks();
+    accumulatedFocusMs = 0;
+    renderTasks();
 }
 
 function updateTimer() {
-  if (timerState !== "running" || deadlineAt === null) {
-    return;
-  }
+    if (timerState !== 'running' || deadlineAt === null) {
+        return;
+    }
 
-  remainingMs = Math.max(0, deadlineAt - Date.now());
-  if (remainingMs === 0) {
-    completeTimer();
-    return;
-  }
+    remainingMs = Math.max(0, deadlineAt - Date.now());
+    if (remainingMs === 0) {
+        completeTimer();
+        return;
+    }
 
-  renderTimerDisplay();
+    renderTimerDisplay();
 }
 
 function startTimer() {
-  if (timerState !== "idle") {
-    return;
-  }
+    if (timerState !== 'idle' || !durationInput.reportValidity()) {
+        return;
+    }
 
-  const task = tasks.find(
-    (item) => String(item.id) === focusTaskSelect.value && !item.completed,
-  );
-  if (!task) {
-    renderTimerControls();
-    return;
-  }
+    const task = tasks.find((item) => String(item.id) === focusTaskSelect.value && !item.completed);
+    if (!task) {
+        renderTimerControls();
+        return;
+    }
 
-  selectedTaskId = String(task.id);
-  lockedTaskId = task.id;
-  lockedTestMode = testModeToggle.checked;
-  activeDurationMs = getModeDuration(lockedTestMode);
-  remainingMs = activeDurationMs;
-  completedTaskName = "";
-  sessionStartedAt = Date.now();
-  focusSegmentStartedAt = sessionStartedAt;
-  accumulatedFocusMs = 0;
-  deadlineAt = sessionStartedAt + remainingMs;
-  timerState = "running";
-  renderTasks();
-  updateTimer();
-  if (timerState === "running" && intervalId === null) {
-    intervalId = window.setInterval(updateTimer, 200);
-  }
+    selectedTaskId = String(task.id);
+    lockedTaskId = task.id;
+    lockedTask = {...task};
+    activeDurationMs = getFocusDuration();
+    remainingMs = activeDurationMs;
+    completedTaskName = '';
+    sessionStartedAt = Date.now();
+    focusSegmentStartedAt = sessionStartedAt;
+    accumulatedFocusMs = 0;
+    deadlineAt = sessionStartedAt + remainingMs;
+    timerState = 'running';
+    renderTasks();
+    updateTimer();
+    if (timerState === 'running' && intervalId === null) {
+        intervalId = window.setInterval(updateTimer, 200);
+    }
 }
 
 function pauseTimer() {
-  if (timerState !== "running" || deadlineAt === null) {
-    return;
-  }
+    if (timerState !== 'running' || deadlineAt === null) {
+        return;
+    }
 
-  const pausedAt = Date.now();
-  remainingMs = Math.max(0, deadlineAt - pausedAt);
-  if (remainingMs === 0) {
-    completeTimer(false);
-    return;
-  }
+    const pausedAt = Date.now();
+    remainingMs = Math.max(0, deadlineAt - pausedAt);
+    if (remainingMs === 0) {
+        completeTimer();
+        return;
+    }
 
-  if (focusSegmentStartedAt !== null) {
-    accumulatedFocusMs += Math.max(0, pausedAt - focusSegmentStartedAt);
-    focusSegmentStartedAt = null;
-  }
-  stopTimerInterval();
-  deadlineAt = null;
-  timerState = "paused";
-  renderTasks();
+    if (focusSegmentStartedAt !== null) {
+        accumulatedFocusMs += Math.max(0, pausedAt - focusSegmentStartedAt);
+        focusSegmentStartedAt = null;
+    }
+    stopTimerInterval();
+    deadlineAt = null;
+    timerState = 'paused';
+    renderTasks();
 }
 
 function resumeTimer() {
-  if (timerState !== "paused" || remainingMs <= 0) {
-    return;
-  }
+    if (timerState !== 'paused' || remainingMs <= 0) {
+        return;
+    }
 
-  const resumedAt = Date.now();
-  deadlineAt = resumedAt + remainingMs;
-  focusSegmentStartedAt = resumedAt;
-  timerState = "running";
-  renderTasks();
-  if (intervalId === null) {
-    intervalId = window.setInterval(updateTimer, 200);
-  }
+    const resumedAt = Date.now();
+    deadlineAt = resumedAt + remainingMs;
+    focusSegmentStartedAt = resumedAt;
+    timerState = 'running';
+    renderTasks();
+    if (intervalId === null) {
+        intervalId = window.setInterval(updateTimer, 200);
+    }
 }
 
 function resetTimer() {
-  stopTimerInterval();
-  deadlineAt = null;
-  lockedTaskId = null;
-  activeDurationMs = null;
-  completedTaskName = "";
-  sessionStartedAt = null;
-  focusSegmentStartedAt = null;
-  accumulatedFocusMs = 0;
-  timerState = "idle";
-  remainingMs = getModeDuration();
-  renderTasks();
+    stopTimerInterval();
+    deadlineAt = null;
+    lockedTaskId = null;
+    lockedTask = null;
+    activeDurationMs = null;
+    completedTaskName = '';
+    sessionStartedAt = null;
+    focusSegmentStartedAt = null;
+    accumulatedFocusMs = 0;
+    timerState = 'idle';
+    remainingMs = getFocusDuration();
+    renderTasks();
 }
 
-focusTaskSelect.addEventListener("change", () => {
-  if (isTimerLocked()) {
-    focusTaskSelect.value = String(lockedTaskId);
-    return;
-  }
+focusTaskSelect.addEventListener('change', () => {
+    if (isTimerLocked()) {
+        focusTaskSelect.value = String(lockedTaskId);
+        return;
+    }
 
-  const task = tasks.find(
-    (item) => String(item.id) === focusTaskSelect.value && !item.completed,
-  );
-  selectedTaskId = task ? String(task.id) : "";
-  renderTimerControls();
+    const task = tasks.find((item) => String(item.id) === focusTaskSelect.value && !item.completed);
+    selectedTaskId = task ? String(task.id) : '';
+    renderTimerControls();
 });
 
-testModeToggle.addEventListener("change", () => {
-  if (isTimerLocked()) {
-    testModeToggle.checked = lockedTestMode;
-    return;
-  }
+durationInput.addEventListener('input', () => {
+    if (isTimerLocked() || !isValidDuration(durationInput.valueAsNumber)) {
+        renderTimerControls();
+        return;
+    }
 
-  if (timerState === "idle") {
-    remainingMs = getModeDuration();
-  }
-  renderTimerControls();
+    focusDurationMinutes = durationInput.valueAsNumber;
+    if (timerState === 'completed') {
+        resetTimer();
+    } else {
+        remainingMs = getFocusDuration();
+        renderTimerControls();
+    }
 });
 
-timerStartButton.addEventListener("click", startTimer);
-timerPauseButton.addEventListener("click", pauseTimer);
-timerResumeButton.addEventListener("click", resumeTimer);
-timerResetButton.addEventListener("click", resetTimer);
-reportDateInput.addEventListener("change", renderDailyReport);
+durationInput.addEventListener('change', () => {
+    if (!durationInput.validity.valid) {
+        return;
+    }
+    try {
+        localStorage.setItem(durationKey, String(focusDurationMinutes));
+    } catch (error) {
+        console.warn('FocusFlow could not save the duration.', error);
+    }
+});
+
+timerStartButton.addEventListener('click', startTimer);
+timerPauseButton.addEventListener('click', pauseTimer);
+timerResumeButton.addEventListener('click', resumeTimer);
+timerResetButton.addEventListener('click', resetTimer);
+reportDateInput.addEventListener('change', renderDailyReport);
+document.addEventListener('visibilitychange', updateTimer);
 
 reportDateInput.value = getLocalDateKey(new Date());
+loadDuration();
 loadSavedData();
 renderTasks();
