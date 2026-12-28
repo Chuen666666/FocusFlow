@@ -24,9 +24,10 @@ The browser loads `theme.js` before applying styles. The remaining scripts use `
 
 ## Workspace, timer and media invariants
 
-- Keep guest and authenticated state independent. Preserve the current guest storage keys and legacy numeric task IDs when changing the local format. Preserve original storage on parse failures. Exclude historical test records from the report and recent records.
+- Guest task and focus-record writes use browser storage exclusively. Signing in opens the account workspace and leaves guest data in the browser. Signing out restores the guest workspace.
+- Preserve the current guest storage keys and legacy numeric task IDs when changing the local format. Preserve original storage on parse failures. Exclude historical test records from the report and recent records.
 - The timer uses real timestamps and tracks active segments across pause and resume. A natural completion creates one record using the target snapshot even if another device changed its task. Resetting never creates a record. Reports use the local date of the completion timestamp.
-- The camera and screen controls request permission only from a user gesture. Neither requests audio. Previews stay local, and closing one does not stop the other. The `focusflow:session-ended` event and page exit stop both, including streams returned late by a pending browser prompt.
+- The camera and screen controls request permission from a user gesture and keep audio off. Previews stay local and run independently of each other and the countdown. Closing a preview, ending capture from the browser, or leaving the page releases the relevant tracks, including streams returned late by a pending browser prompt.
 - Precache the static app shell and make changes to cacheable files and `sw.js` together. Keep authentication responses, Firestore data and captured media out of service worker caches.
 
 ## Firebase storage and access
