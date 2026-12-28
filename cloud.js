@@ -313,7 +313,7 @@
                     await batch.commit();
                     if (isActive()) {
                         inviteMessage.textContent = accept
-                            ? '已接受邀請。可在「查看紀錄」切換帳號。'
+                            ? '已接受邀請。可在每日專注報表的「查看對象」切換帳號。'
                             : '已更新邀請與共享狀態。';
                     }
                 } catch (error) {

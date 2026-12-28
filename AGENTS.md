@@ -18,16 +18,19 @@
 | `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` | Installation affordances, offline shell, and icons |
 | `config.js`, `cloud.js` | Public Firebase configuration, Google authentication, and account-scoped Firestore connections |
 | `firestore.rules`, `firebase.json` | Authorization logic and Firebase CLI rule deployment |
+| `.assetsignore`, `_headers` | Public static assets and Cloudflare response headers |
 | `scripts/format.mjs`, `eslint.config.mjs`, `.github/workflows/validate.yml` | Shared local and CI validation |
 
 The browser loads `theme.js` before applying styles. The remaining scripts use `defer` in document order. `cloud.js` consumes the browser script bindings exported by `app.js` and loads the pinned Firebase browser SDK only after public configuration is available. Keep the ESLint globals and the loading order aligned if that interface changes.
 
 ## Workspace, timer and media invariants
 
-- Keep guest and authenticated state independent. Preserve the current guest storage keys and legacy numeric task IDs when changing the local format. Preserve original storage on parse failures. Exclude historical test records from the report and recent records.
+- Guest task and focus-record writes use browser storage exclusively. Signing in opens the account workspace and leaves guest data in the browser. Signing out restores the guest workspace.
+- Preserve the current guest storage keys and legacy numeric task IDs when changing the local format. Preserve original storage on parse failures. Exclude historical test records from the report and recent records.
 - The timer uses real timestamps and tracks active segments across pause and resume. A natural completion creates one record using the target snapshot even if another device changed its task. Resetting never creates a record. Reports use the local date of the completion timestamp.
-- The camera and screen controls request permission only from a user gesture. Neither requests audio. Previews stay local, and closing one does not stop the other. The `focusflow:session-ended` event and page exit stop both, including streams returned late by a pending browser prompt.
+- The camera and screen controls request permission from a user gesture and keep audio off. Previews stay local and run independently of each other and the countdown. Closing a preview, ending capture from the browser, or leaving the page releases the relevant tracks, including streams returned late by a pending browser prompt.
 - Precache the static app shell and make changes to cacheable files and `sw.js` together. Keep authentication responses, Firestore data and captured media out of service worker caches.
+- Update the Cloudflare asset allowlist when adding a browser file. Verify that the live security headers permit Google sign-in, Firestore, offline caching, and local capture. In addition to checking the app, verify that repository-only paths return 404.
 
 ## Firebase storage and access
 
@@ -44,6 +47,7 @@ The browser loads `theme.js` before applying styles. The remaining scripts use `
 - Run `npm run check` before pushing. It runs ESLint, markdownlint, the formatter check, and the W3C Nu Checker for HTML and CSS. Run `npm run format` when formatting needs changes. JavaScript, HTML and JSON follow the project's VS Code Prettier settings. HTML void elements omit the trailing slash. CSS uses the VS Code CSS language service and Markdown follows the workspace's markdownlint rules.
 - The `Lint, format, and W3C` GitHub Actions check runs on every pull request to `main` and on pushes to `main`. Keep that job name stable or update the corresponding required check when intentionally renaming it.
 - Once the initial workflow is green on the default branch, keep `main` protected. Require pull requests, passing checks against the latest `main`, and block force pushes and branch deletion. Apply the protection to repository administrators. Use focused commits and preserve the existing branch protection when working on the repository.
+- Commit each completed change as a focused commit. Once the full update is validated, push the working branch, open a pull request, and merge after required checks pass. Use the Cloudflare Git integration to deploy from `main`. Confirm the production build and verify the affected behavior at the live URL.
 - Keep Dependabot alerts and security updates enabled. The default-branch `.github/dependabot.yml` schedules weekly npm and GitHub Actions version checks. Dependency updates follow the same checks and pull request policy.
 
 ## Behavior checks

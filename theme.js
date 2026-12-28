@@ -14,11 +14,8 @@
         const theme = preference === 'light' || preference === 'dark' ? preference : system.matches ? 'dark' : 'light';
         const dark = theme === 'dark';
         document.documentElement.dataset.theme = theme;
-        document.querySelector('meta[name="theme-color"]').content = dark ? '#101915' : '#f5f7f4';
-        const label = document.querySelector('#theme-label');
-        if (label) {
-            label.textContent = dark ? '淺色模式' : '深色模式';
-        }
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#18191c' : '#f5f7f4';
+        document.querySelector('#theme-toggle')?.setAttribute('aria-label', dark ? '切換到淺色模式' : '切換到深色模式');
     }
 
     applyTheme();
