@@ -25,7 +25,7 @@ const paths = new Set(
             '.prettierrc.json',
             '.markdownlint.json'
         ],
-        {exclude: ['node_modules', '.git', 'package-lock.json']}
+        {exclude: ['node_modules', '.git', '.wrangler', '.firebase', 'package-lock.json']}
     )
 );
 
