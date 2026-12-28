@@ -75,7 +75,6 @@
             }
         });
         window.addEventListener('pagehide', close);
-        window.addEventListener('focusflow:session-ended', close);
     }
 
     setupPreview({

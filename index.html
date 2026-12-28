@@ -25,11 +25,63 @@
                     <span>FocusFlow</span>
                 </a>
                 <div class="topbar-actions">
-                    <button class="timer-button timer-secondary" id="install-app" type="button" hidden>安裝 App</button>
-                    <button class="timer-button timer-secondary" id="theme-toggle" type="button">
-                        <span class="theme-icon" aria-hidden="true"></span><span id="theme-label">深色模式</span>
+                    <button
+                        class="timer-button timer-secondary icon-button"
+                        id="install-app"
+                        type="button"
+                        aria-label="安裝 FocusFlow"
+                        hidden
+                    >
+                        <span class="install-icon" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        class="timer-button timer-secondary icon-button"
+                        id="theme-toggle"
+                        type="button"
+                        aria-label="切換到深色模式"
+                    >
+                        <span class="theme-icon" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        class="timer-button timer-secondary icon-button"
+                        id="account-toggle"
+                        type="button"
+                        popovertarget="account-panel"
+                        aria-labelledby="account-title"
+                    >
+                        <span class="account-icon" aria-hidden="true"></span>
                     </button>
                 </div>
+                <section class="account-card" id="account-panel" aria-labelledby="account-title" popover>
+                    <div class="account-heading">
+                        <h2 id="account-title">帳號與好友</h2>
+                        <button class="timer-button timer-secondary" id="google-login" type="button" hidden>
+                            使用 Google 登入
+                        </button>
+                        <button class="timer-button timer-secondary" id="logout" type="button" hidden>登出</button>
+                    </div>
+                    <p class="panel-message" id="account-message" role="status">
+                        訪客的待辦與專注紀錄只保存在目前的瀏覽器。
+                    </p>
+                    <div id="account-settings" hidden>
+                        <p class="account-email" id="account-email"></p>
+                        <form class="invite-form" id="invite-form">
+                            <label class="sr-only" for="invite-email">好友的 Google 帳號電子郵件</label>
+                            <input
+                                id="invite-email"
+                                type="email"
+                                maxlength="254"
+                                placeholder="好友的 Google 帳號電子郵件"
+                                required
+                            >
+                            <button class="timer-button timer-secondary" type="submit">邀請</button>
+                        </form>
+                        <p class="panel-message" id="invite-message" role="status">
+                            接受站內邀請後，雙方可互看專注紀錄與報表。
+                        </p>
+                        <ul class="invite-list" id="invite-list" aria-label="好友與邀請"></ul>
+                    </div>
+                </section>
             </header>
 
             <header class="intro">
@@ -76,20 +128,6 @@
                     <section class="timer-card" aria-labelledby="timer-title">
                         <div class="timer-heading">
                             <h2 id="timer-title">番茄鐘</h2>
-                            <label class="duration-label" for="duration-input">
-                                <input
-                                    id="duration-input"
-                                    type="number"
-                                    inputmode="numeric"
-                                    min="1"
-                                    max="180"
-                                    step="1"
-                                    value="30"
-                                    required
-                                    aria-label="專注分鐘數"
-                                >
-                                <span>分鐘</span>
-                            </label>
                         </div>
 
                         <label class="timer-label" for="focus-task-select">專注目標</label>
@@ -97,9 +135,39 @@
                             <option value="">請選擇一項未完成事項</option>
                         </select>
 
-                        <p class="timer-display" id="timer-display" role="timer" aria-label="剩餘時間" aria-live="off">
+                        <label class="timer-display timer-editor" id="timer-editor">
+                            <input
+                                id="duration-input"
+                                type="number"
+                                inputmode="numeric"
+                                min="1"
+                                max="180"
+                                step="1"
+                                value="30"
+                                required
+                                aria-label="專注分鐘數"
+                            >
+                            <span aria-hidden="true">:00</span>
+                        </label>
+                        <p
+                            class="timer-display"
+                            id="timer-display"
+                            role="timer"
+                            hidden
+                            aria-label="剩餘時間"
+                            aria-live="off"
+                        >
                             30:00
                         </p>
+                        <button
+                            class="timer-display timer-edit-completed"
+                            id="timer-edit-completed"
+                            type="button"
+                            aria-label="調整專注分鐘數"
+                            hidden
+                        >
+                            00:00
+                        </button>
                         <p class="timer-status" id="timer-status" role="status" aria-live="polite">
                             請先從清單選擇一項未完成事項。
                         </p>
@@ -116,75 +184,45 @@
                                 重設
                             </button>
                         </div>
-                        <div class="companion-panel">
-                            <div class="companion-heading">
-                                <h3>陪讀預覽</h3>
-                                <div class="companion-controls">
-                                    <button
-                                        class="timer-button timer-secondary"
-                                        id="camera-toggle"
-                                        type="button"
-                                        aria-controls="camera-preview"
-                                    >
-                                        開啟鏡頭
-                                    </button>
-                                    <button
-                                        class="timer-button timer-secondary"
-                                        id="screen-toggle"
-                                        type="button"
-                                        aria-controls="screen-preview"
-                                    >
-                                        分享螢幕
-                                    </button>
-                                </div>
-                            </div>
-                            <p class="panel-message">畫面只顯示在這台裝置。</p>
-                            <div class="companion-previews">
-                                <figure id="camera-preview" hidden>
-                                    <video autoplay muted playsinline></video>
-                                    <figcaption>鏡頭畫面</figcaption>
-                                </figure>
-                                <figure id="screen-preview" hidden>
-                                    <video autoplay muted playsinline></video>
-                                    <figcaption>螢幕畫面</figcaption>
-                                </figure>
-                            </div>
-                            <p class="panel-message" id="camera-message" role="status" hidden></p>
-                            <p class="panel-message" id="screen-message" role="status" hidden></p>
-                        </div>
                     </section>
                 </div>
 
                 <div class="dashboard-column">
-                    <section class="account-card" aria-labelledby="account-title">
-                        <div class="account-heading">
-                            <h2 id="account-title">帳號與好友</h2>
-                            <button class="timer-button timer-secondary" id="google-login" type="button" hidden>
-                                使用 Google 登入
-                            </button>
-                            <button class="timer-button timer-secondary" id="logout" type="button" hidden>登出</button>
-                        </div>
-                        <p class="panel-message" id="account-message" role="status">
-                            目前使用訪客模式，紀錄保存在這台瀏覽器。
-                        </p>
-                        <div id="account-settings" hidden>
-                            <p class="account-email" id="account-email"></p>
-                            <form class="invite-form" id="invite-form">
-                                <label class="sr-only" for="invite-email">好友的 Google 帳號電子郵件</label>
-                                <input
-                                    id="invite-email"
-                                    type="email"
-                                    maxlength="254"
-                                    placeholder="好友的 Google 帳號電子郵件"
-                                    required
+                    <section class="companion-panel" aria-labelledby="companion-title">
+                        <div class="companion-heading">
+                            <h2 id="companion-title">陪讀預覽</h2>
+                            <div class="companion-controls">
+                                <button
+                                    class="timer-button timer-secondary"
+                                    id="camera-toggle"
+                                    type="button"
+                                    aria-controls="camera-preview"
                                 >
-                                <button class="timer-button timer-secondary" type="submit">邀請</button>
-                            </form>
-                            <p class="panel-message" id="invite-message" role="status">
-                                接受站內邀請後，雙方可互看專注紀錄與報表。
-                            </p>
-                            <ul class="invite-list" id="invite-list" aria-label="好友與邀請"></ul>
+                                    開啟鏡頭
+                                </button>
+                                <button
+                                    class="timer-button timer-secondary"
+                                    id="screen-toggle"
+                                    type="button"
+                                    aria-controls="screen-preview"
+                                >
+                                    分享螢幕
+                                </button>
+                            </div>
                         </div>
+                        <p class="panel-message">畫面只顯示在這台裝置。</p>
+                        <div class="companion-previews">
+                            <figure id="camera-preview" hidden>
+                                <video autoplay muted playsinline></video>
+                                <figcaption>鏡頭畫面</figcaption>
+                            </figure>
+                            <figure id="screen-preview" hidden>
+                                <video autoplay muted playsinline></video>
+                                <figcaption>螢幕畫面</figcaption>
+                            </figure>
+                        </div>
+                        <p class="panel-message" id="camera-message" role="status" hidden></p>
+                        <p class="panel-message" id="screen-message" role="status" hidden></p>
                     </section>
                     <section class="records-card" aria-labelledby="records-title">
                         <div class="records-heading">

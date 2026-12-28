@@ -11,7 +11,9 @@ const totalCount = document.querySelector('#total-count');
 const activeCount = document.querySelector('#active-count');
 const focusTaskSelect = document.querySelector('#focus-task-select');
 const durationInput = document.querySelector('#duration-input');
+const timerEditor = document.querySelector('#timer-editor');
 const timerDisplay = document.querySelector('#timer-display');
+const timerEditCompleted = document.querySelector('#timer-edit-completed');
 const timerStatus = document.querySelector('#timer-status');
 const timerStartButton = document.querySelector('#timer-start');
 const timerPauseButton = document.querySelector('#timer-pause');
@@ -204,8 +206,16 @@ function loadDuration() {
     } catch (error) {
         console.warn('FocusFlow could not read the saved duration.', error);
     }
-    durationInput.value = String(focusDurationMinutes);
-    remainingMs = getFocusDuration();
+}
+
+function sizeDurationInput() {
+    const digits = Math.max(2, Math.min(4, durationInput.value.length));
+    durationInput.style.width = `${digits}ch`;
+}
+
+function renderDurationInput() {
+    durationInput.value = String(focusDurationMinutes).padStart(2, '0');
+    sizeDurationInput();
 }
 
 function formatTime(milliseconds) {
@@ -343,7 +353,11 @@ function renderTimerControls() {
 
     focusTaskSelect.disabled = locked || unavailable;
     durationInput.disabled = locked;
-    timerStartButton.hidden = timerState !== 'idle';
+    const editingDuration = timerState === 'idle';
+    timerEditor.hidden = !editingDuration;
+    timerDisplay.hidden = !locked;
+    timerEditCompleted.hidden = timerState !== 'completed';
+    timerStartButton.hidden = !editingDuration;
     timerStartButton.disabled = !selectedTask || unavailable || !durationInput.validity.valid;
     timerPauseButton.hidden = timerState !== 'running';
     timerResumeButton.hidden = timerState !== 'paused';
@@ -545,7 +559,6 @@ function completeTimer() {
     remainingMs = 0;
     deadlineAt = null;
     timerState = 'completed';
-    window.dispatchEvent(new Event('focusflow:session-ended'));
     const task = lockedTask;
     completedTaskName = task ? task.text : '專注目標';
 
@@ -657,7 +670,6 @@ function resumeTimer() {
 
 function resetTimer() {
     stopTimerInterval();
-    window.dispatchEvent(new Event('focusflow:session-ended'));
     deadlineAt = null;
     lockedTaskId = null;
     lockedTask = null;
@@ -668,6 +680,7 @@ function resetTimer() {
     accumulatedFocusMs = 0;
     timerState = 'idle';
     remainingMs = getFocusDuration();
+    renderDurationInput();
     renderTasks();
 }
 
@@ -682,36 +695,58 @@ focusTaskSelect.addEventListener('change', () => {
     renderTimerControls();
 });
 
-durationInput.addEventListener('input', () => {
-    if (isTimerLocked() || !isValidDuration(durationInput.valueAsNumber)) {
-        renderTimerControls();
-        return;
-    }
-
-    focusDurationMinutes = durationInput.valueAsNumber;
-    if (timerState === 'completed') {
-        resetTimer();
-    } else {
+function updateDuration() {
+    sizeDurationInput();
+    if (isValidDuration(durationInput.valueAsNumber)) {
+        focusDurationMinutes = durationInput.valueAsNumber;
         remainingMs = getFocusDuration();
-        renderTimerControls();
     }
-});
+    renderTimerControls();
+}
 
-durationInput.addEventListener('change', () => {
+function saveDuration() {
     if (!durationInput.validity.valid) {
         return;
     }
+    renderDurationInput();
     try {
         localStorage.setItem(durationKey, String(focusDurationMinutes));
     } catch (error) {
         console.warn('FocusFlow could not save the duration.', error);
     }
-});
+}
+
+durationInput.addEventListener('input', updateDuration);
+durationInput.addEventListener('change', saveDuration);
+durationInput.addEventListener(
+    'wheel',
+    (event) => {
+        if (document.activeElement !== durationInput || event.ctrlKey || event.deltaY === 0) {
+            return;
+        }
+        event.preventDefault();
+        if (!isValidDuration(durationInput.valueAsNumber)) {
+            renderDurationInput();
+        }
+        if (event.deltaY < 0) {
+            durationInput.stepUp();
+        } else {
+            durationInput.stepDown();
+        }
+        updateDuration();
+        saveDuration();
+    },
+    {passive: false}
+);
 
 timerStartButton.addEventListener('click', startTimer);
 timerPauseButton.addEventListener('click', pauseTimer);
 timerResumeButton.addEventListener('click', resumeTimer);
 timerResetButton.addEventListener('click', resetTimer);
+timerEditCompleted.addEventListener('click', () => {
+    resetTimer();
+    durationInput.focus();
+});
 reportDateInput.addEventListener('change', () => {
     if (accountWorkspace) {
         accountWorkspace.refreshRecords();

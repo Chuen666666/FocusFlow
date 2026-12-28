@@ -22,6 +22,9 @@
   --bar: #65a078;
   --lineHover: #cbd8cc;
   --focus: #5c9b73;
+  --focus-shadow: rgba(78, 144, 101, 0.13);
+  --focus-outline: rgba(62, 132, 85, 0.34);
+  --date-outline: rgba(62, 132, 85, 0.28);
   --softHover: #f3f7f3;
   --danger: #a54b43;
   --dangerSoft: #fff0ee;
@@ -43,34 +46,40 @@
 
 :root[data-theme=dark] {
   color-scheme: dark;
-  --page: #101915;
-  --ink: #edf5ef;
-  --heading: #e2efe6;
-  --text: #d6e6db;
-  --muted: #a7bbae;
-  --subtle: #a0b3a7;
-  --faint: #93a99c;
-  --line: #34473c;
-  --inputBorder: #465d4e;
-  --surface: #1b2921;
-  --tint: #1d2e24;
-  --control: #19271f;
-  --disabled: #23362b;
-  --soft: #293f32;
-  --accentText: #8cd6a9;
-  --accentLight: #8cd6a9;
-  --accentInk: #b8eaca;
-  --bar: #82cc9e;
-  --lineHover: #658473;
-  --focus: #82cc9e;
-  --softHover: #283e30;
-  --danger: #ffaca2;
-  --dangerSoft: #432a2a;
-  --noticeBorder: #694a33;
-  --noticeBackground: #31251d;
-  --noticeText: #f9c5a7;
-  --halo: rgba(41, 76, 54, 0.55);
-  --shadow: rgba(0, 0, 0, 0.18);
+  --page: #18191c;
+  --ink: #eeeeef;
+  --heading: #f4f4f5;
+  --text: #dedfe3;
+  --muted: #b6b8c0;
+  --subtle: #a9abb5;
+  --faint: #9698a3;
+  --line: #34363d;
+  --inputBorder: #494c55;
+  --surface: #222327;
+  --tint: #25262b;
+  --control: #1b1c20;
+  --disabled: #2a2c32;
+  --soft: #30323b;
+  --accent: #a5b5dc;
+  --accentText: #b3c0e4;
+  --accentHover: #b9c6e6;
+  --accentLight: #b3c0e4;
+  --accentInk: #eff1f7;
+  --onAccent: #161c2b;
+  --bar: #95a6cf;
+  --lineHover: #737989;
+  --focus: #aebde5;
+  --focus-shadow: rgba(174, 189, 229, 0.16);
+  --focus-outline: rgba(174, 189, 229, 0.48);
+  --date-outline: rgba(174, 189, 229, 0.48);
+  --softHover: #30323a;
+  --danger: #f5b3ac;
+  --dangerSoft: #3e2b2e;
+  --noticeBorder: #665440;
+  --noticeBackground: #302922;
+  --noticeText: #f3c9a5;
+  --halo: transparent;
+  --shadow: rgba(0, 0, 0, 0.15);
 }
 
 * {
@@ -206,7 +215,7 @@ h1 {
 .todo-form input:focus {
   border-color: var(--focus);
   background: var(--surface);
-  box-shadow: 0 0 0 3px rgba(78, 144, 101, 0.13);
+  box-shadow: 0 0 0 3px var(--focus-shadow);
 }
 
 .add-button {
@@ -249,7 +258,7 @@ h1 {
 .add-button:focus-visible,
 .delete-button:focus-visible,
 .todo-checkbox:focus-visible {
-  outline: 3px solid rgba(62, 132, 85, 0.34);
+  outline: 3px solid var(--focus-outline);
   outline-offset: 3px;
 }
 
@@ -332,19 +341,6 @@ h1 {
   font-size: 18px;
 }
 
-.duration-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.duration-label input {
-  width: 68px;
-}
-
 .timer-label {
   display: block;
   margin-bottom: 7px;
@@ -368,7 +364,7 @@ h1 {
 
 .focus-task-select:focus {
   border-color: var(--focus);
-  box-shadow: 0 0 0 3px rgba(78, 144, 101, 0.13);
+  box-shadow: 0 0 0 3px var(--focus-shadow);
 }
 
 .focus-task-select:disabled {
@@ -386,6 +382,64 @@ h1 {
   letter-spacing: 0.035em;
   line-height: 1.15;
   text-align: center;
+}
+
+.timer-editor {
+  display: flex;
+  align-items: baseline;
+  width: fit-content;
+  margin-inline: auto;
+  cursor: text;
+}
+
+.timer-editor input {
+  width: 2ch;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  font-variant-numeric: inherit;
+  text-align: right;
+  appearance: textfield;
+  text-decoration: underline dotted var(--lineHover);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.timer-editor input::-webkit-inner-spin-button,
+.timer-editor input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.timer-editor input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  text-decoration: none;
+}
+
+.timer-edit-completed {
+  display: block;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: text;
+}
+
+.timer-edit-completed:hover {
+  text-decoration: underline dotted var(--lineHover);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.timer-edit-completed:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
 }
 
 .timer-status {
@@ -448,37 +502,107 @@ h1 {
 
 .timer-button:focus-visible,
 .focus-task-select:focus-visible,
-.duration-label input:focus-visible,
 .invite-form input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-#theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  color: var(--heading);
 }
 
-.theme-icon {
+.theme-icon,
+.account-icon {
+  position: relative;
   display: block;
-  width: 13px;
-  height: 13px;
+  width: 18px;
+  height: 18px;
+}
+
+.theme-icon::before,
+.theme-icon::after,
+.install-icon::before,
+.install-icon::after,
+.account-icon::before,
+.account-icon::after {
+  content: "";
+  position: absolute;
+}
+
+.theme-icon::before {
+  inset: 2px 4px 4px 2px;
+  border-radius: 50%;
+  box-shadow: -3px 3px 0 currentColor;
+  transform: translate(3px, -2px);
+}
+
+[data-theme="dark"] .theme-icon::before {
+  inset: 5px;
+  border: 1.5px solid currentColor;
+  box-shadow: none;
+  transform: none;
+}
+
+[data-theme="dark"] .theme-icon::after {
+  inset: 0;
+  background:
+    linear-gradient(currentColor, currentColor) top center / 1.5px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom center / 1.5px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) left center / 3px 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) right center / 3px 1.5px no-repeat;
+}
+
+.install-icon {
+  position: relative;
+  width: 17px;
+  height: 7px;
+  margin-top: 10px;
+  border: 1.5px solid currentColor;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+}
+
+.install-icon::before {
+  bottom: 4px;
+  left: calc(50% - 0.75px);
+  width: 1.5px;
+  height: 9px;
+  background: currentColor;
+}
+
+.install-icon::after {
+  bottom: 4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.account-icon::before {
+  inset: 1px 5px auto;
+  height: 8px;
   border: 1.5px solid currentColor;
   border-radius: 50%;
-  box-shadow: inset 4px -3px currentColor;
 }
 
-[data-theme="dark"] .theme-icon {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px currentColor;
-  transform: scale(0.75);
+.account-icon::after {
+  inset: 10px 1px 1px;
+  border: 1.5px solid currentColor;
+  border-radius: 7px 7px 3px 3px;
 }
 
 .companion-panel {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
 }
 
 .companion-heading,
@@ -490,15 +614,11 @@ h1 {
   gap: 8px;
 }
 
-.companion-heading h3,
+.companion-heading h2,
 .account-heading h2 {
   margin: 0;
   color: var(--heading);
   font-size: 18px;
-}
-
-.companion-heading h3 {
-  font-size: 15px;
 }
 
 .companion-controls,
@@ -524,7 +644,7 @@ h1 {
   width: 100%;
   display: block;
   border-radius: 10px;
-  background: #121713;
+  background: #121318;
   aspect-ratio: 16 / 9;
   object-fit: contain;
 }
@@ -534,10 +654,17 @@ h1 {
 }
 
 .account-card {
+  position: fixed;
+  inset: 76px max(24px, calc((100% - 1080px) / 2)) auto auto;
+  width: min(410px, 100% - 48px);
+  max-height: calc(100dvh - 92px);
+  margin: 0;
   padding: 22px 24px;
+  overflow: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
+  box-shadow: 0 12px 34px var(--shadow);
 }
 
 .account-heading .timer-button,
@@ -570,7 +697,6 @@ h1 {
   margin-top: 12px;
 }
 
-.duration-label input,
 .invite-form input {
   min-width: 0;
   min-height: 44px;
@@ -785,7 +911,7 @@ h1 {
 }
 
 .report-date-label input:focus-visible {
-  outline: 3px solid rgba(62, 132, 85, 0.28);
+  outline: 3px solid var(--date-outline);
   outline-offset: 2px;
 }
 
@@ -967,8 +1093,15 @@ h1 {
     padding: 20px 16px;
   }
 
-  .account-card {
+  .account-card,
+  .companion-panel {
     padding: 20px 16px;
+  }
+
+  .account-card {
+    inset: 64px 12px auto auto;
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 76px);
   }
 
   .report-heading {
