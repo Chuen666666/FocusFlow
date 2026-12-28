@@ -116,7 +116,7 @@ button {
 }
 
 .topbar {
-  min-height: 88px;
+  min-height: 76px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -149,16 +149,11 @@ button {
 }
 
 .todo-panel {
-  margin: 0;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 16px 48px var(--shadow);
+  box-shadow: 0 8px 28px var(--shadow);
 }
 
 .intro {
-  margin: 38px 0 22px;
+  margin: 32px 0 24px;
 }
 
 .dashboard {
@@ -172,7 +167,14 @@ button {
 .dashboard-column {
   min-width: 0;
   display: grid;
-  gap: 18px;
+  gap: 20px;
+}
+
+:where(.dashboard-column) > section {
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
 }
 
 h1,
@@ -182,7 +184,7 @@ p {
 }
 
 h1 {
-  margin-bottom: 9px;
+  margin-bottom: 0;
   color: var(--heading);
   font-size: clamp(24px, 5vw, 30px);
   letter-spacing: -0.04em;
@@ -263,10 +265,13 @@ h1 {
 }
 
 .form-message {
-  min-height: 20px;
-  margin: 7px 0 0;
+  margin: 8px 0 0;
   color: var(--danger);
   font-size: 12px;
+}
+
+.form-message:empty {
+  display: none;
 }
 
 .storage-message {
@@ -288,6 +293,7 @@ h1 {
   margin: 0 0 14px;
   padding-bottom: 13px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -297,7 +303,7 @@ h1 {
 .list-heading h2 {
   margin-bottom: 0;
   color: var(--heading);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -321,14 +327,11 @@ h1 {
 }
 
 .timer-card {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
   background: var(--tint);
 }
 
 .timer-heading {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -598,13 +601,6 @@ h1 {
   border-radius: 7px 7px 3px 3px;
 }
 
-.companion-panel {
-  padding: 22px 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-
 .companion-heading,
 .account-heading {
   display: flex;
@@ -655,7 +651,7 @@ h1 {
 
 .account-card {
   position: fixed;
-  inset: 76px max(24px, calc((100% - 1080px) / 2)) auto auto;
+  inset: 68px max(24px, calc((100% - 1080px) / 2)) auto auto;
   width: min(410px, 100% - 48px);
   max-height: calc(100dvh - 92px);
   margin: 0;
@@ -740,17 +736,31 @@ h1 {
 }
 
 .todo-list {
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .todo-item {
-  min-height: 60px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   gap: 12px;
   border-bottom: 1px solid var(--line);
+}
+
+.todo-item:last-child {
+  border-bottom: 0;
+}
+
+.todo-task {
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
 }
 
 .todo-checkbox {
@@ -801,13 +811,6 @@ h1 {
   opacity: 0.48;
 }
 
-.records-card {
-  padding: 22px 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-
 .records-heading {
   margin-bottom: 12px;
   display: flex;
@@ -819,7 +822,7 @@ h1 {
 .records-heading h2 {
   margin: 0;
   color: var(--heading);
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .records-heading > span {
@@ -846,10 +849,10 @@ h1 {
 }
 
 .record-item {
-  padding: 12px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  padding: 10px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -867,20 +870,24 @@ h1 {
 
 .record-details {
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
-.report-card {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--tint);
+.record-duration {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .report-heading {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -896,18 +903,18 @@ h1 {
   display: grid;
   gap: 5px;
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .report-date-label input {
-  min-height: 36px;
-  padding: 0 8px;
+  min-height: 44px;
+  padding: 0 10px;
   border: 1px solid var(--inputBorder);
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .report-date-label input:focus-visible {
@@ -915,57 +922,69 @@ h1 {
   outline-offset: 2px;
 }
 
+.report-message {
+  margin: 0 0 12px;
+}
+
 .report-metrics {
+  margin: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tint);
 }
 
 .report-metric {
-  min-height: 94px;
-  padding: 14px;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  column-gap: 5px;
-  grid-template-columns: auto auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
+  min-width: 0;
+  padding: 14px 16px;
 }
 
-.report-metric > span {
-  grid-column: 1 / -1;
+.report-metric + .report-metric {
+  border-inline-start: 1px solid var(--line);
+}
+
+.report-metric dt {
   margin-bottom: 4px;
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 12px;
+}
+
+.report-metric dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .report-metric strong {
-  color: var(--accentText);
-  font-size: 25px;
+  overflow-wrap: anywhere;
+  color: var(--heading);
+  font-size: clamp(27px, 6vw, 32px);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.08;
 }
 
-.report-metric small {
-  align-self: end;
-  padding-bottom: 2px;
-  color: var(--subtle);
-  font-size: 11px;
+.report-metric:first-child strong {
+  color: var(--accentText);
 }
 
 .report-subtitle {
-  margin: 20px 0 10px;
+  margin: 18px 0 12px;
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .report-empty {
   margin: 0;
-  padding: 16px 0 4px;
-  color: var(--faint);
-  font-size: 12px;
+  padding: 16px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--subtle);
+  font-size: 13px;
   text-align: center;
 }
 
@@ -973,7 +992,7 @@ h1 {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: 14px;
   list-style: none;
 }
 
@@ -983,19 +1002,20 @@ h1 {
 
 .report-task-row {
   display: grid;
-  align-items: center;
-  gap: 10px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+  align-items: baseline;
+  gap: 6px 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .report-task-name {
   overflow-wrap: anywhere;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--text);
+  font-size: 13px;
 }
 
 .report-bar-track {
-  height: 9px;
+  grid-column: 1 / -1;
+  height: 6px;
   overflow: hidden;
   border-radius: 20px;
   background: var(--soft);
@@ -1009,9 +1029,9 @@ h1 {
 }
 
 .report-task-duration {
-  min-width: 55px;
-  color: var(--subtle);
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
 }
@@ -1076,26 +1096,14 @@ h1 {
     min-height: 70px;
   }
 
-  .todo-panel {
-    padding: 20px 16px;
-    border-radius: 16px;
+  .dashboard,
+  .dashboard-column {
+    gap: 14px;
   }
 
-  .timer-card {
-    padding: 20px 16px;
-  }
-
-  .records-card {
-    padding: 20px 16px;
-  }
-
-  .report-card {
-    padding: 20px 16px;
-  }
-
-  .account-card,
-  .companion-panel {
-    padding: 20px 16px;
+  :where(.dashboard-column) > section,
+  .account-card {
+    padding: 18px 16px;
   }
 
   .account-card {
@@ -1104,21 +1112,21 @@ h1 {
     max-height: calc(100dvh - 76px);
   }
 
-  .report-heading {
-    align-items: flex-start;
-  }
-
-  .report-task-row {
-    gap: 7px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
-  }
-
   .todo-form {
-    flex-direction: column;
+    gap: 8px;
+  }
+
+  .todo-form input {
+    padding-inline: 10px;
+    font-size: 16px;
   }
 
   .add-button {
-    width: 100%;
+    padding-inline: 11px;
+  }
+
+  .add-button span:first-child {
+    display: none;
   }
 }
 

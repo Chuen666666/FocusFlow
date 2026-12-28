@@ -224,48 +224,48 @@
                         <p class="panel-message" id="camera-message" role="status" hidden></p>
                         <p class="panel-message" id="screen-message" role="status" hidden></p>
                     </section>
-                    <section class="records-card" aria-labelledby="records-title">
-                        <div class="records-heading">
-                            <h2 id="records-title">最近專注紀錄</h2>
-                            <span>最近 5 筆</span>
+                    <section class="report-card" aria-labelledby="report-title">
+                        <div class="report-heading">
+                            <h2 id="report-title">每日專注報表</h2>
+                            <label class="report-date-label" for="report-date">
+                                <span>報表日期</span>
+                                <input id="report-date" type="date">
+                            </label>
                         </div>
                         <label class="record-scope" id="record-scope" for="record-owner" hidden>
-                            <span>查看紀錄</span>
+                            <span>查看對象</span>
                             <select id="record-owner" class="focus-task-select">
                                 <option value="">我的紀錄</option>
                             </select>
                         </label>
-                        <p class="panel-message" id="records-message" role="status" hidden></p>
-                        <p class="records-empty" id="records-empty">完成一輪專注後，紀錄會顯示在這裡。</p>
-                        <ol class="record-list" id="record-list" aria-label="最近完成的專注紀錄"></ol>
+                        <p class="panel-message report-message" id="records-message" role="status" hidden></p>
+                        <dl class="report-metrics" aria-live="polite" aria-atomic="true">
+                            <div class="report-metric">
+                                <dt>專注總時間</dt>
+                                <dd><strong id="report-total-minutes">0</strong> <span>分鐘</span></dd>
+                            </div>
+                            <div class="report-metric">
+                                <dt>完成次數</dt>
+                                <dd><strong id="report-completion-count">0</strong> <span>次</span></dd>
+                            </div>
+                        </dl>
+
+                        <h3 class="report-subtitle" id="report-breakdown-title">各任務專注時間</h3>
+                        <p class="report-empty" id="report-empty">這一天還沒有專注紀錄。</p>
+                        <ol
+                            class="report-task-chart"
+                            id="report-task-chart"
+                            aria-labelledby="report-breakdown-title"
+                        ></ol>
                     </section>
 
-                    <section class="report-card" aria-labelledby="report-title">
-                        <div class="report-heading">
-                            <div>
-                                <h2 id="report-title">每日專注報表</h2>
-                            </div>
-                            <label class="report-date-label" for="report-date">
-                                <span>選擇日期</span>
-                                <input id="report-date" type="date">
-                            </label>
+                    <section class="records-card" aria-labelledby="records-title">
+                        <div class="records-heading">
+                            <h2 id="records-title">最近專注紀錄</h2>
+                            <span>最多 5 筆</span>
                         </div>
-                        <div class="report-metrics" aria-live="polite" aria-atomic="true">
-                            <div class="report-metric">
-                                <span>專注總分鐘</span>
-                                <strong id="report-total-minutes">0</strong>
-                                <small>分鐘</small>
-                            </div>
-                            <div class="report-metric">
-                                <span>完成次數</span>
-                                <strong id="report-completion-count">0</strong>
-                                <small>次</small>
-                            </div>
-                        </div>
-
-                        <h3 class="report-subtitle">各任務專注時間</h3>
-                        <p class="report-empty" id="report-empty">所選日期沒有專注紀錄。</p>
-                        <ol class="report-task-chart" id="report-task-chart" aria-label="各任務專注時間長條圖"></ol>
+                        <p class="records-empty" id="records-empty">完成一輪專注後，紀錄會顯示在這裡。</p>
+                        <ol class="record-list" id="record-list" aria-label="最近完成的專注紀錄"></ol>
                     </section>
                 </div>
             </div>

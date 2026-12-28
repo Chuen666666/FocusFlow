@@ -30,6 +30,7 @@ const reportTaskChart = document.querySelector('#report-task-chart');
 
 const tasks = [];
 const focusRecords = [];
+const recordTimeFormatter = new Intl.DateTimeFormat('zh-TW', {dateStyle: 'short', timeStyle: 'short'});
 const storageKeys = {
     tasks: 'focusflow.tasks.v1',
     records: 'focusflow.focus-records.v1'
@@ -255,12 +256,15 @@ function renderRecentRecords() {
         taskName.className = 'record-task-name';
         taskName.textContent = record.taskName;
 
-        const details = document.createElement('span');
-        details.className = 'record-details';
-        const duration = `${formatMinutesFromSeconds(record.plannedDurationSeconds)} 分鐘`;
-        details.textContent = `${duration}・${new Date(record.endedAt).toLocaleString('zh-TW')}`;
+        const completedAt = document.createElement('time');
+        completedAt.className = 'record-details';
+        completedAt.dateTime = record.endedAt;
+        completedAt.textContent = recordTimeFormatter.format(new Date(record.endedAt));
 
-        item.append(taskName, details);
+        const duration = document.createElement('span');
+        duration.className = 'record-duration';
+        duration.textContent = `${formatMinutesFromSeconds(record.plannedDurationSeconds)} 分鐘`;
+        item.append(taskName, completedAt, duration);
         recordList.append(item);
     }
 }
@@ -312,7 +316,7 @@ function renderDailyReport() {
         duration.className = 'report-task-duration';
         duration.textContent = `${formatMinutesFromSeconds(taskSummary.seconds)} 分鐘`;
 
-        item.append(name, barTrack, duration);
+        item.append(name, duration, barTrack);
         reportTaskChart.append(item);
     }
 }
@@ -424,7 +428,10 @@ function renderTasks() {
             deleteButton.title = '專注計時期間無法刪除此任務';
         }
 
-        item.append(checkbox, text, deleteButton);
+        const taskControl = document.createElement('label');
+        taskControl.className = 'todo-task';
+        taskControl.append(checkbox, text);
+        item.append(taskControl, deleteButton);
         list.append(item);
     }
 

@@ -2,7 +2,7 @@
 
 const scope = self.registration.scope;
 const cachePrefix = `focusflow:${scope}:`;
-const cacheName = `${cachePrefix}2`;
+const cacheName = `${cachePrefix}3`;
 const home = new URL('./', scope).href;
 const index = new URL('index.html', scope).href;
 const assets = new Set(
