@@ -1,5 +1,5 @@
+# Wrangler reads _headers separately from public assets.
 *
-!/_headers
 !/index.html
 !/style.css
 !/app.js
