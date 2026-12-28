@@ -1,0 +1,14 @@
+*
+!/_headers
+!/index.html
+!/style.css
+!/app.js
+!/cloud.js
+!/config.js
+!/device.js
+!/pwa.js
+!/sw.js
+!/theme.js
+!/manifest.webmanifest
+!/icons/
+!/icons/*.png
