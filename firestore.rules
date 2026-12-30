@@ -19,6 +19,16 @@ service cloud.firestore {
       return /databases/$(database)/documents/focusflowInvitations/$(inviteId);
     }
 
+    function invitationLimitPath(uid) {
+      return /databases/$(database)/documents/focusflowInvitationLimits/$(uid);
+    }
+
+    function pairInviteId(sender, recipient) {
+      let first = hashing.sha256(sender).toHexString().lower();
+      let second = hashing.sha256(recipient).toHexString().lower();
+      return first < second ? first + '-' + second : second + '-' + first;
+    }
+
     function sharePath(first, second) {
       let lower = first < second ? first : second;
       let higher = first < second ? second : first;
@@ -76,6 +86,11 @@ service cloud.firestore {
         return !exists(share) && getAfter(share).data.inviteId == inviteId;
       }
 
+      function reservedInvitation() {
+        let reservation = getAfter(invitationLimitPath(request.auth.uid)).data;
+        return reservation.inviteId == inviteId && reservation.sentAt == request.time;
+      }
+
       allow read: if own(resource.data.senderUid);
       allow read: if own(resource.data.recipientUid);
       allow read: if googleUser()
@@ -93,7 +108,9 @@ service cloud.firestore {
         && request.resource.data.recipientEmail == request.resource.data.recipientEmail.lower()
         && request.resource.data.recipientEmail != email()
         && request.resource.data.recipientUid == ''
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && inviteId == pairInviteId(email(), request.resource.data.recipientEmail)
+        && reservedInvitation();
       allow update: if googleUser()
         && resource.data.recipientUid == ''
         && resource.data.recipientEmail == email()
@@ -108,6 +125,23 @@ service cloud.firestore {
           && !existsAfter(sharePath(resource.data.senderUid, resource.data.recipientUid))
         )
       );
+    }
+
+    match /focusflowInvitationLimits/{uid} {
+      function confirmsInvitation() {
+        let data = request.resource.data;
+        let path = invitePath(data.inviteId);
+        let invite = getAfter(path).data;
+        return !exists(path) && invite.senderUid == uid && invite.createdAt == request.time;
+      }
+
+      allow create, update: if own(uid)
+        && request.resource.data.keys().hasOnly(['inviteId', 'sentAt'])
+        && request.resource.data.inviteId is string
+        && request.resource.data.inviteId.matches('[0-9a-f]{64}-[0-9a-f]{64}')
+        && request.resource.data.sentAt == request.time
+        && (!exists(invitationLimitPath(uid)) || request.time >= resource.data.sentAt + duration.value(30, 's'))
+        && confirmsInvitation();
     }
 
     match /focusflowShares/{lower}/partners/{higher} {

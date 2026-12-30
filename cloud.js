@@ -22,6 +22,17 @@
 
     let activeWorkspace;
 
+    async function invitationId(sender, recipient) {
+        const encoder = new TextEncoder();
+        const emails = await Promise.all(
+            [sender, recipient].map(async (address) => {
+                const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(address)));
+                return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+            })
+        );
+        return emails.sort().join('-');
+    }
+
     function showRecordsMessage(text) {
         recordsMessage.textContent = text;
         recordsMessage.hidden = !text;
@@ -36,7 +47,6 @@
         ]);
         const {getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut} = authApi;
         const {
-            addDoc,
             collection,
             deleteDoc,
             doc,
@@ -461,20 +471,28 @@
                         return;
                     }
                     try {
-                        await addDoc(invitations, {
+                        const id = await invitationId(email, address);
+                        if (!isActive()) return;
+                        const batch = writeBatch(db);
+                        batch.set(doc(invitations, id), {
                             senderUid: userId,
                             senderEmail: email,
                             recipientEmail: address,
                             recipientUid: '',
                             createdAt: serverTimestamp()
                         });
+                        batch.set(doc(db, 'focusflowInvitationLimits', userId), {
+                            inviteId: id,
+                            sentAt: serverTimestamp()
+                        });
+                        await batch.commit();
                         if (isActive()) {
                             inviteEmail.value = '';
                             inviteMessage.textContent = '已發出站內邀請。';
                         }
                     } catch (error) {
                         if (isActive()) {
-                            inviteMessage.textContent = '邀請發送失敗，請稍後再試。';
+                            inviteMessage.textContent = '邀請發送失敗。若剛送過邀請，請等 30 秒再試。';
                         }
                         console.error('FocusFlow invitation could not be sent.', error);
                     }
