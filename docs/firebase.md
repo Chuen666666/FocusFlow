@@ -9,3 +9,5 @@
 5. 將更新部署到自己的網站，開啟後確認「使用 Google 登入」。用兩個 Google 帳號各完成一輪專注，測試邀請前、接受邀請後，以及停止共享後能查看哪些紀錄。
 
 若用 Firebase CLI 管理規則，可執行 `firebase deploy --only firestore:rules --project 你的專案-id`。Cloudflare 繼續負責發布前端。 [Firebase CLI 規則部署](https://firebase.google.com/docs/rules/manage-deploy#use_the_firebase_cli)
+
+更新既有網站時，先發布新版規則，再發布新版靜態資產。新增的邀請由雙方信箱決定同一筆文件，每個帳號兩次發送至少間隔 30 秒。舊邀請仍可接受、拒絕、取消或停止共享，舊版前端需重新整理才能送出新邀請。

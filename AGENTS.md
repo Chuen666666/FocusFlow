@@ -34,6 +34,7 @@ The browser loads `theme.js` before applying styles. The remaining scripts use `
 
 ## Firebase storage and access
 
+- New invites use an ID derived from the two normalized emails, regardless of direction. The rules require an atomic sender reservation under `focusflowInvitationLimits/{uid}` and enforce a 30-second cooldown. Keep legacy invited and shared documents readable and manageable under their original IDs.
 - Account tasks and records live under `focusflowUsers/{uid}/tasks` and `focusflowUsers/{uid}/records`. The rules require a verified Google identity. The owner controls tasks and can write their own records. Retrying a record upload may only write identical data under the same record ID.
 - `focusflowInvitations/{id}` stores the sender UID and email, the intended recipient email, and the recipient UID after acceptance. A pending recipient UID is the empty string and the inbox query must use that same value.
 - A sorted UID pair identifies one shared access document, `focusflowShares/{lowerUid}/partners/{higherUid}`. Only the intended recipient may atomically accept an invitation and create the share. Either participant can revoke access by atomically deleting both documents. Sharing grants record reads in both directions and never grants task access or record writes.
