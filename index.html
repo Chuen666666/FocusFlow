@@ -135,20 +135,38 @@
                             <option value="">請選擇一項未完成事項</option>
                         </select>
 
-                        <label class="timer-display timer-editor" id="timer-editor">
-                            <input
-                                id="duration-input"
-                                type="number"
-                                inputmode="numeric"
-                                min="1"
-                                max="180"
-                                step="1"
-                                value="30"
-                                required
-                                aria-label="專注分鐘數"
-                            >
-                            <span aria-hidden="true">:00</span>
-                        </label>
+                        <div class="timer-display timer-editor" id="timer-editor">
+                            <label class="timer-editor-value">
+                                <input
+                                    id="duration-input"
+                                    type="number"
+                                    inputmode="numeric"
+                                    min="1"
+                                    max="180"
+                                    step="1"
+                                    value="30"
+                                    required
+                                    aria-label="專注分鐘數"
+                                >
+                                <span aria-hidden="true">:00</span>
+                            </label>
+                            <div class="timer-steppers">
+                                <button
+                                    class="timer-stepper"
+                                    id="duration-increase"
+                                    type="button"
+                                    aria-label="增加 1 分鐘"
+                                    aria-controls="duration-input"
+                                ></button>
+                                <button
+                                    class="timer-stepper"
+                                    id="duration-decrease"
+                                    type="button"
+                                    aria-label="減少 1 分鐘"
+                                    aria-controls="duration-input"
+                                ></button>
+                            </div>
+                        </div>
                         <p
                             class="timer-display"
                             id="timer-display"

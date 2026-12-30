@@ -11,6 +11,8 @@ const totalCount = document.querySelector('#total-count');
 const activeCount = document.querySelector('#active-count');
 const focusTaskSelect = document.querySelector('#focus-task-select');
 const durationInput = document.querySelector('#duration-input');
+const durationIncrease = document.querySelector('#duration-increase');
+const durationDecrease = document.querySelector('#duration-decrease');
 const timerEditor = document.querySelector('#timer-editor');
 const timerDisplay = document.querySelector('#timer-display');
 const timerEditCompleted = document.querySelector('#timer-edit-completed');
@@ -357,6 +359,8 @@ function renderTimerControls() {
 
     focusTaskSelect.disabled = locked || unavailable;
     durationInput.disabled = locked;
+    durationIncrease.disabled = locked || durationInput.valueAsNumber === Number(durationInput.max);
+    durationDecrease.disabled = locked || durationInput.valueAsNumber === Number(durationInput.min);
     const editingDuration = timerState === 'idle';
     timerEditor.hidden = !editingDuration;
     timerDisplay.hidden = !locked;
@@ -723,6 +727,20 @@ function saveDuration() {
     }
 }
 
+function stepDuration(amount) {
+    if (timerState !== 'idle') {
+        return;
+    }
+    if (!isValidDuration(durationInput.valueAsNumber)) {
+        renderDurationInput();
+    }
+    durationInput.stepUp(amount);
+    updateDuration();
+    saveDuration();
+}
+
+durationIncrease.addEventListener('click', () => stepDuration(1));
+durationDecrease.addEventListener('click', () => stepDuration(-1));
 durationInput.addEventListener('input', updateDuration);
 durationInput.addEventListener('change', saveDuration);
 durationInput.addEventListener(
@@ -732,16 +750,7 @@ durationInput.addEventListener(
             return;
         }
         event.preventDefault();
-        if (!isValidDuration(durationInput.valueAsNumber)) {
-            renderDurationInput();
-        }
-        if (event.deltaY < 0) {
-            durationInput.stepUp();
-        } else {
-            durationInput.stepDown();
-        }
-        updateDuration();
-        saveDuration();
+        stepDuration(event.deltaY < 0 ? 1 : -1);
     },
     {passive: false}
 );

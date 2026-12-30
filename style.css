@@ -388,11 +388,64 @@ h1 {
 }
 
 .timer-editor {
-  display: flex;
-  align-items: baseline;
+  position: relative;
   width: fit-content;
   margin-inline: auto;
+}
+
+.timer-editor-value {
+  display: flex;
+  align-items: baseline;
   cursor: text;
+}
+
+.timer-steppers {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% + 10px);
+  display: grid;
+  align-content: center;
+  gap: 2px;
+}
+
+.timer-stepper {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--inputBorder);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.timer-stepper::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 0 0 1.5px;
+  transform: translateY(1.5px) rotate(45deg);
+}
+
+.timer-stepper:last-child::before {
+  transform: translateY(-1.5px) rotate(225deg);
+}
+
+.timer-stepper:hover:not(:disabled) {
+  background: var(--softHover);
+}
+
+.timer-stepper:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.timer-stepper:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .timer-editor input {
