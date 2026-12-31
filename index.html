@@ -137,13 +137,7 @@
 
                         <div class="timer-display timer-editor" id="timer-editor">
                             <div class="timer-editor-unit">
-                                <button
-                                    class="timer-stepper"
-                                    type="button"
-                                    data-step="1"
-                                    aria-label="增加 1 分鐘"
-                                    aria-controls="duration-input"
-                                ></button>
+                                <span class="timer-arrow" aria-hidden="true"></span>
                                 <input
                                     id="duration-input"
                                     type="number"
@@ -155,23 +149,11 @@
                                     required
                                     aria-label="專注分鐘數"
                                 >
-                                <button
-                                    class="timer-stepper"
-                                    type="button"
-                                    data-step="-1"
-                                    aria-label="減少 1 分鐘"
-                                    aria-controls="duration-input"
-                                ></button>
+                                <span class="timer-arrow timer-arrow-down" aria-hidden="true"></span>
                             </div>
                             <span aria-hidden="true">:</span>
                             <div class="timer-editor-unit">
-                                <button
-                                    class="timer-stepper"
-                                    type="button"
-                                    data-step="1"
-                                    aria-label="增加 1 秒"
-                                    aria-controls="duration-seconds"
-                                ></button>
+                                <span class="timer-arrow" aria-hidden="true"></span>
                                 <input
                                     id="duration-seconds"
                                     type="number"
@@ -183,13 +165,7 @@
                                     required
                                     aria-label="專注秒數"
                                 >
-                                <button
-                                    class="timer-stepper"
-                                    type="button"
-                                    data-step="-1"
-                                    aria-label="減少 1 秒"
-                                    aria-controls="duration-seconds"
-                                ></button>
+                                <span class="timer-arrow timer-arrow-down" aria-hidden="true"></span>
                             </div>
                         </div>
                         <p
