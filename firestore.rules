@@ -40,8 +40,7 @@ service cloud.firestore {
         && record.startedAt is timestamp && record.endedAt is timestamp
         && record.endedAt >= record.startedAt
         && record.plannedDurationSeconds is int
-        && record.plannedDurationSeconds >= 60 && record.plannedDurationSeconds <= 10800
-        && record.plannedDurationSeconds % 60 == 0
+        && record.plannedDurationSeconds >= 1 && record.plannedDurationSeconds <= 10800
         && record.focusedSeconds is int
         && record.focusedSeconds >= 0 && record.focusedSeconds <= record.plannedDurationSeconds;
     }
