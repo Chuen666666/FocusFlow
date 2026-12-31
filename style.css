@@ -388,30 +388,22 @@ h1 {
 }
 
 .timer-editor {
-  position: relative;
-  width: fit-content;
-  margin-inline: auto;
-}
-
-.timer-editor-value {
   display: flex;
-  align-items: baseline;
-  cursor: text;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
 }
 
-.timer-steppers {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(100% + 10px);
+.timer-editor-unit {
   display: grid;
-  align-content: center;
-  gap: 2px;
+  justify-items: center;
+  gap: 4px;
 }
 
 .timer-stepper {
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 44px;
   height: 26px;
   padding: 0;
   border: 1px solid var(--inputBorder);
@@ -430,7 +422,7 @@ h1 {
   transform: translateY(1.5px) rotate(45deg);
 }
 
-.timer-stepper:last-child::before {
+.timer-stepper[data-step="-1"]::before {
   transform: translateY(-1.5px) rotate(225deg);
 }
 
@@ -458,7 +450,7 @@ h1 {
   font: inherit;
   letter-spacing: normal;
   font-variant-numeric: inherit;
-  text-align: right;
+  text-align: center;
   appearance: textfield;
   text-decoration: underline dotted var(--lineHover);
   text-decoration-thickness: 1px;
