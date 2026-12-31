@@ -12,12 +12,8 @@ const activeCount = document.querySelector('#active-count');
 const focusTaskSelect = document.querySelector('#focus-task-select');
 const durationInput = document.querySelector('#duration-input');
 const durationSecondsInput = document.querySelector('#duration-seconds');
+const durationFields = [durationInput, durationSecondsInput];
 const timerEditor = document.querySelector('#timer-editor');
-const durationFields = [...timerEditor.querySelectorAll('.timer-editor-unit')].map((unit) => ({
-    input: unit.querySelector('input'),
-    increase: unit.querySelector('[data-step="1"]'),
-    decrease: unit.querySelector('[data-step="-1"]')
-}));
 const timerDisplay = document.querySelector('#timer-display');
 const timerEditCompleted = document.querySelector('#timer-edit-completed');
 const timerStatus = document.querySelector('#timer-status');
@@ -377,13 +373,8 @@ function renderTimerControls() {
     const unavailable = Boolean(accountWorkspace && !accountWorkspace.ready);
 
     focusTaskSelect.disabled = locked || unavailable;
-    for (const field of durationFields) {
-        const {input: durationPart, increase, decrease} = field;
+    for (const durationPart of durationFields) {
         durationPart.disabled = locked;
-        const secondsAtLimit =
-            durationPart === durationSecondsInput && durationInput.valueAsNumber === maxDurationMinutes;
-        increase.disabled = locked || secondsAtLimit || durationPart.valueAsNumber >= Number(durationPart.max);
-        decrease.disabled = locked || durationPart.valueAsNumber <= Number(durationPart.min);
     }
     const validDuration = isValidDuration(readDurationInputs());
     const editingDuration = timerState === 'idle';
@@ -777,9 +768,7 @@ function stepDuration(durationPart, amount) {
     saveDuration();
 }
 
-for (const {input: durationPart, increase, decrease} of durationFields) {
-    increase.addEventListener('click', () => stepDuration(durationPart, 1));
-    decrease.addEventListener('click', () => stepDuration(durationPart, -1));
+for (const durationPart of durationFields) {
     durationPart.addEventListener('input', updateDuration);
     durationPart.addEventListener('change', saveDuration);
     durationPart.addEventListener('keydown', (event) => {

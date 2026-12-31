@@ -400,20 +400,15 @@ h1 {
   gap: 4px;
 }
 
-.timer-stepper {
+.timer-arrow {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid var(--inputBorder);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
+  height: 18px;
+  color: var(--subtle);
+  pointer-events: none;
 }
 
-.timer-stepper::before {
+.timer-arrow::before {
   content: "";
   width: 7px;
   height: 7px;
@@ -422,22 +417,8 @@ h1 {
   transform: translateY(1.5px) rotate(45deg);
 }
 
-.timer-stepper[data-step="-1"]::before {
+.timer-arrow-down::before {
   transform: translateY(-1.5px) rotate(225deg);
-}
-
-.timer-stepper:hover:not(:disabled) {
-  background: var(--softHover);
-}
-
-.timer-stepper:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.timer-stepper:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .timer-editor input {
