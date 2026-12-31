@@ -136,34 +136,59 @@
                         </select>
 
                         <div class="timer-display timer-editor" id="timer-editor">
-                            <label class="timer-editor-value">
+                            <div class="timer-editor-unit">
+                                <button
+                                    class="timer-stepper"
+                                    type="button"
+                                    data-step="1"
+                                    aria-label="增加 1 分鐘"
+                                    aria-controls="duration-input"
+                                ></button>
                                 <input
                                     id="duration-input"
                                     type="number"
                                     inputmode="numeric"
-                                    min="1"
+                                    min="0"
                                     max="180"
                                     step="1"
                                     value="30"
                                     required
                                     aria-label="專注分鐘數"
                                 >
-                                <span aria-hidden="true">:00</span>
-                            </label>
-                            <div class="timer-steppers">
                                 <button
                                     class="timer-stepper"
-                                    id="duration-increase"
                                     type="button"
-                                    aria-label="增加 1 分鐘"
-                                    aria-controls="duration-input"
-                                ></button>
-                                <button
-                                    class="timer-stepper"
-                                    id="duration-decrease"
-                                    type="button"
+                                    data-step="-1"
                                     aria-label="減少 1 分鐘"
                                     aria-controls="duration-input"
+                                ></button>
+                            </div>
+                            <span aria-hidden="true">:</span>
+                            <div class="timer-editor-unit">
+                                <button
+                                    class="timer-stepper"
+                                    type="button"
+                                    data-step="1"
+                                    aria-label="增加 1 秒"
+                                    aria-controls="duration-seconds"
+                                ></button>
+                                <input
+                                    id="duration-seconds"
+                                    type="number"
+                                    inputmode="numeric"
+                                    min="0"
+                                    max="59"
+                                    step="1"
+                                    value="00"
+                                    required
+                                    aria-label="專注秒數"
+                                >
+                                <button
+                                    class="timer-stepper"
+                                    type="button"
+                                    data-step="-1"
+                                    aria-label="減少 1 秒"
+                                    aria-controls="duration-seconds"
                                 ></button>
                             </div>
                         </div>
@@ -181,7 +206,7 @@
                             class="timer-display timer-edit-completed"
                             id="timer-edit-completed"
                             type="button"
-                            aria-label="調整專注分鐘數"
+                            aria-label="調整專注時間"
                             hidden
                         >
                             00:00
@@ -260,7 +285,7 @@
                         <dl class="report-metrics" aria-live="polite" aria-atomic="true">
                             <div class="report-metric">
                                 <dt>專注總時間</dt>
-                                <dd><strong id="report-total-minutes">0</strong> <span>分鐘</span></dd>
+                                <dd><strong id="report-total-duration">00:00</strong> <span>分：秒</span></dd>
                             </div>
                             <div class="report-metric">
                                 <dt>完成次數</dt>

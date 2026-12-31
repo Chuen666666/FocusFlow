@@ -11,9 +11,13 @@ const totalCount = document.querySelector('#total-count');
 const activeCount = document.querySelector('#active-count');
 const focusTaskSelect = document.querySelector('#focus-task-select');
 const durationInput = document.querySelector('#duration-input');
-const durationIncrease = document.querySelector('#duration-increase');
-const durationDecrease = document.querySelector('#duration-decrease');
+const durationSecondsInput = document.querySelector('#duration-seconds');
 const timerEditor = document.querySelector('#timer-editor');
+const durationFields = [...timerEditor.querySelectorAll('.timer-editor-unit')].map((unit) => ({
+    input: unit.querySelector('input'),
+    increase: unit.querySelector('[data-step="1"]'),
+    decrease: unit.querySelector('[data-step="-1"]')
+}));
 const timerDisplay = document.querySelector('#timer-display');
 const timerEditCompleted = document.querySelector('#timer-edit-completed');
 const timerStatus = document.querySelector('#timer-status');
@@ -25,7 +29,7 @@ const storageMessage = document.querySelector('#storage-message');
 const recordsEmpty = document.querySelector('#records-empty');
 const recordList = document.querySelector('#record-list');
 const reportDateInput = document.querySelector('#report-date');
-const reportTotalMinutes = document.querySelector('#report-total-minutes');
+const reportTotalDuration = document.querySelector('#report-total-duration');
 const reportCompletionCount = document.querySelector('#report-completion-count');
 const reportEmpty = document.querySelector('#report-empty');
 const reportTaskChart = document.querySelector('#report-task-chart');
@@ -39,14 +43,16 @@ const storageKeys = {
 };
 const storageWritable = {tasks: true, records: true};
 const storageIssues = new Map();
-const durationKey = 'focusflow.duration-minutes.v1';
+const durationKey = 'focusflow.duration-seconds.v1';
+const legacyDurationKey = 'focusflow.duration-minutes.v1';
+const maxDurationMinutes = Number(durationInput.max);
 let accountWorkspace = null;
-let focusDurationMinutes = 30;
+let focusDurationSeconds = 30 * 60;
 let selectedTaskId = '';
 let lockedTaskId = null;
 let lockedTask = null;
 let timerState = 'idle';
-let remainingMs = 30 * 60_000;
+let remainingMs = focusDurationSeconds * 1000;
 let deadlineAt = null;
 let intervalId = null;
 let activeDurationMs = null;
@@ -193,18 +199,27 @@ function isTimerLocked() {
 }
 
 function getFocusDuration() {
-    return focusDurationMinutes * 60_000;
+    return focusDurationSeconds * 1000;
 }
 
-function isValidDuration(minutes) {
-    return Number.isInteger(minutes) && minutes >= Number(durationInput.min) && minutes <= Number(durationInput.max);
+function isValidDuration(seconds) {
+    return Number.isInteger(seconds) && seconds >= 1 && seconds <= maxDurationMinutes * 60;
+}
+
+function readDurationInputs() {
+    if (!durationInput.validity.valid || !durationSecondsInput.validity.valid) {
+        return NaN;
+    }
+    return durationInput.valueAsNumber * 60 + durationSecondsInput.valueAsNumber;
 }
 
 function loadDuration() {
     try {
-        const stored = Number(localStorage.getItem(durationKey));
+        const savedSeconds = localStorage.getItem(durationKey);
+        const stored =
+            savedSeconds === null ? Number(localStorage.getItem(legacyDurationKey)) * 60 : Number(savedSeconds);
         if (isValidDuration(stored)) {
-            focusDurationMinutes = stored;
+            focusDurationSeconds = stored;
         }
     } catch (error) {
         console.warn('FocusFlow could not read the saved duration.', error);
@@ -212,12 +227,12 @@ function loadDuration() {
 }
 
 function sizeDurationInput() {
-    const digits = Math.max(2, Math.min(4, durationInput.value.length));
+    const digits = Math.max(2, Math.min(3, durationInput.value.length));
     durationInput.style.width = `${digits}ch`;
 }
 
 function renderDurationInput() {
-    durationInput.value = String(focusDurationMinutes).padStart(2, '0');
+    [durationInput.value, durationSecondsInput.value] = formatTime(getFocusDuration()).split(':');
     sizeDurationInput();
 }
 
@@ -235,9 +250,13 @@ function getLocalDateKey(date) {
     return `${year}-${month}-${day}`;
 }
 
-function formatMinutesFromSeconds(seconds) {
-    const minutes = seconds / 60;
-    return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
+function formatFocusDuration(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    if (minutes === 0) {
+        return `${seconds} 秒`;
+    }
+    return seconds === 0 ? `${minutes} 分鐘` : `${minutes} 分 ${seconds} 秒`;
 }
 
 function renderRecentRecords() {
@@ -265,7 +284,7 @@ function renderRecentRecords() {
 
         const duration = document.createElement('span');
         duration.className = 'record-duration';
-        duration.textContent = `${formatMinutesFromSeconds(record.plannedDurationSeconds)} 分鐘`;
+        duration.textContent = formatFocusDuration(record.plannedDurationSeconds);
         item.append(taskName, completedAt, duration);
         recordList.append(item);
     }
@@ -288,7 +307,7 @@ function renderDailyReport() {
         secondsByTask.set(record.taskId, taskSummary);
     }
 
-    reportTotalMinutes.textContent = formatMinutesFromSeconds(totalFocusedSeconds);
+    reportTotalDuration.textContent = formatTime(totalFocusedSeconds * 1000);
     reportCompletionCount.textContent = String(dailyRecords.length);
     reportTaskChart.replaceChildren();
 
@@ -316,7 +335,7 @@ function renderDailyReport() {
 
         const duration = document.createElement('span');
         duration.className = 'report-task-duration';
-        duration.textContent = `${formatMinutesFromSeconds(taskSummary.seconds)} 分鐘`;
+        duration.textContent = formatFocusDuration(taskSummary.seconds);
 
         item.append(name, duration, barTrack);
         reportTaskChart.append(item);
@@ -358,15 +377,21 @@ function renderTimerControls() {
     const unavailable = Boolean(accountWorkspace && !accountWorkspace.ready);
 
     focusTaskSelect.disabled = locked || unavailable;
-    durationInput.disabled = locked;
-    durationIncrease.disabled = locked || durationInput.valueAsNumber === Number(durationInput.max);
-    durationDecrease.disabled = locked || durationInput.valueAsNumber === Number(durationInput.min);
+    for (const field of durationFields) {
+        const {input: durationPart, increase, decrease} = field;
+        durationPart.disabled = locked;
+        const secondsAtLimit =
+            durationPart === durationSecondsInput && durationInput.valueAsNumber === maxDurationMinutes;
+        increase.disabled = locked || secondsAtLimit || durationPart.valueAsNumber >= Number(durationPart.max);
+        decrease.disabled = locked || durationPart.valueAsNumber <= Number(durationPart.min);
+    }
+    const validDuration = isValidDuration(readDurationInputs());
     const editingDuration = timerState === 'idle';
     timerEditor.hidden = !editingDuration;
     timerDisplay.hidden = !locked;
     timerEditCompleted.hidden = timerState !== 'completed';
     timerStartButton.hidden = !editingDuration;
-    timerStartButton.disabled = !selectedTask || unavailable || !durationInput.validity.valid;
+    timerStartButton.disabled = !selectedTask || unavailable || !validDuration;
     timerPauseButton.hidden = timerState !== 'running';
     timerResumeButton.hidden = timerState !== 'paused';
     timerResetButton.disabled = timerState === 'idle';
@@ -377,8 +402,8 @@ function renderTimerControls() {
         timerStatus.textContent = `已暫停：${lockedTask.text}（任務與時長仍鎖定）`;
     } else if (timerState === 'completed') {
         timerStatus.textContent = `專注完成！「${completedTaskName}」的計時已結束。`;
-    } else if (!durationInput.validity.valid) {
-        timerStatus.textContent = '請輸入 1 到 180 之間的整數分鐘。';
+    } else if (!validDuration) {
+        timerStatus.textContent = '請設定 00:01 至 180:00 的時間，秒數須為 0 至 59。';
     } else if (selectedTask) {
         timerStatus.textContent = `準備就緒，專注目標：${selectedTask.text}`;
     } else {
@@ -614,7 +639,11 @@ function updateTimer() {
 }
 
 function startTimer() {
-    if (timerState !== 'idle' || (accountWorkspace && !accountWorkspace.ready) || !durationInput.reportValidity()) {
+    if (
+        timerState !== 'idle' ||
+        (accountWorkspace && !accountWorkspace.ready) ||
+        !isValidDuration(readDurationInputs())
+    ) {
         return;
     }
 
@@ -624,6 +653,7 @@ function startTimer() {
         return;
     }
 
+    saveDuration();
     selectedTaskId = String(task.id);
     lockedTaskId = task.id;
     lockedTask = {...task};
@@ -708,52 +738,70 @@ focusTaskSelect.addEventListener('change', () => {
 
 function updateDuration() {
     sizeDurationInput();
-    if (isValidDuration(durationInput.valueAsNumber)) {
-        focusDurationMinutes = durationInput.valueAsNumber;
+    const seconds = readDurationInputs();
+    if (isValidDuration(seconds)) {
+        focusDurationSeconds = seconds;
         remainingMs = getFocusDuration();
     }
     renderTimerControls();
 }
 
 function saveDuration() {
-    if (!durationInput.validity.valid) {
+    if (!isValidDuration(readDurationInputs())) {
         return;
     }
     renderDurationInput();
     try {
-        localStorage.setItem(durationKey, String(focusDurationMinutes));
+        localStorage.setItem(durationKey, String(focusDurationSeconds));
     } catch (error) {
         console.warn('FocusFlow could not save the duration.', error);
     }
 }
 
-function stepDuration(amount) {
+function stepDuration(durationPart, amount) {
     if (timerState !== 'idle') {
         return;
     }
-    if (!isValidDuration(durationInput.valueAsNumber)) {
-        renderDurationInput();
+    if (durationPart === durationSecondsInput && amount > 0 && durationInput.valueAsNumber === maxDurationMinutes) {
+        return;
     }
-    durationInput.stepUp(amount);
+    if (!durationPart.validity.valid) {
+        const [minutes, seconds] = formatTime(getFocusDuration()).split(':');
+        durationPart.value = durationPart === durationInput ? minutes : seconds;
+    }
+    durationPart.stepUp(amount);
+    if (durationPart === durationInput && durationInput.valueAsNumber === maxDurationMinutes) {
+        durationSecondsInput.value = '00';
+    }
     updateDuration();
     saveDuration();
 }
 
-durationIncrease.addEventListener('click', () => stepDuration(1));
-durationDecrease.addEventListener('click', () => stepDuration(-1));
-durationInput.addEventListener('input', updateDuration);
-durationInput.addEventListener('change', saveDuration);
-durationInput.addEventListener(
-    'wheel',
-    (event) => {
-        if (document.activeElement !== durationInput || event.ctrlKey || event.deltaY === 0) {
-            return;
+for (const {input: durationPart, increase, decrease} of durationFields) {
+    increase.addEventListener('click', () => stepDuration(durationPart, 1));
+    decrease.addEventListener('click', () => stepDuration(durationPart, -1));
+    durationPart.addEventListener('input', updateDuration);
+    durationPart.addEventListener('change', saveDuration);
+    durationPart.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            stepDuration(durationPart, event.key === 'ArrowUp' ? 1 : -1);
+        } else if (event.key === 'Enter') {
+            timerStartButton.click();
         }
-        event.preventDefault();
-        stepDuration(event.deltaY < 0 ? 1 : -1);
-    },
-    {passive: false}
-);
+    });
+    durationPart.addEventListener(
+        'wheel',
+        (event) => {
+            if (document.activeElement !== durationPart || event.ctrlKey || event.deltaY === 0) {
+                return;
+            }
+            event.preventDefault();
+            stepDuration(durationPart, event.deltaY < 0 ? 1 : -1);
+        },
+        {passive: false}
+    );
+}
 
 timerStartButton.addEventListener('click', startTimer);
 timerPauseButton.addEventListener('click', pauseTimer);
