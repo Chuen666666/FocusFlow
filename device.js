@@ -1,6 +1,8 @@
 'use strict';
 
 (() => {
+    const pipMessage = document.querySelector('#preview-pip-message');
+
     function setStatus(message, text) {
         message.textContent = text;
         message.hidden = !text;
@@ -8,6 +10,72 @@
 
     function stopTracks(stream) {
         stream?.getTracks().forEach((track) => track.stop());
+    }
+
+    function supportsVideoPip(video) {
+        return document.pictureInPictureEnabled && typeof video.requestPictureInPicture === 'function';
+    }
+
+    function isInPictureInPicture(video) {
+        return document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture';
+    }
+
+    async function exitPictureInPicture(video) {
+        if (document.pictureInPictureElement === video) {
+            await document.exitPictureInPicture();
+        } else if (video.webkitPresentationMode === 'picture-in-picture') {
+            video.webkitSetPresentationMode('inline');
+        }
+    }
+
+    async function enterPictureInPicture(video) {
+        const source = video.srcObject;
+        if (supportsVideoPip(video)) {
+            await video.requestPictureInPicture();
+        } else {
+            video.webkitSetPresentationMode('picture-in-picture');
+        }
+        if (!source || !video.srcObject) {
+            await exitPictureInPicture(video);
+        }
+    }
+
+    function setupPictureInPicture(preview, video) {
+        const button = preview.querySelector('.preview-pip');
+        const label = preview.querySelector('figcaption span').textContent;
+
+        function render() {
+            const active = isInPictureInPicture(video);
+            const supported =
+                supportsVideoPip(video) ||
+                (typeof video.webkitSetPresentationMode === 'function' &&
+                    video.webkitSupportsPresentationMode?.('picture-in-picture'));
+            button.hidden = !video.srcObject || !video.readyState || !supported;
+            button.textContent = active ? '結束子母畫面' : '子母畫面';
+            button.setAttribute('aria-label', `${label}：${button.textContent}`);
+        }
+
+        for (const event of [
+            'loadedmetadata',
+            'emptied',
+            'enterpictureinpicture',
+            'leavepictureinpicture',
+            'webkitpresentationmodechanged'
+        ]) {
+            video.addEventListener(event, render);
+        }
+        button.addEventListener('click', async () => {
+            setStatus(pipMessage, '');
+            try {
+                if (isInPictureInPicture(video)) {
+                    await exitPictureInPicture(video);
+                } else {
+                    await enterPictureInPicture(video);
+                }
+            } catch {
+                setStatus(pipMessage, '無法切換子母畫面，請確認瀏覽器允許此功能。');
+            }
+        });
     }
 
     function setupPreview({
@@ -27,6 +95,7 @@
         const button = document.querySelector(`#${id}-toggle`);
         const preview = document.querySelector(`#${id}-preview`);
         const video = preview.querySelector('video');
+        setupPictureInPicture(preview, video);
         const message = document.getElementById(messageId);
         let stream;
         let requestId = 0;
@@ -35,6 +104,7 @@
         function close(note = '') {
             requestId += 1;
             opening = false;
+            void exitPictureInPicture(video).catch(() => {});
             stopTracks(stream);
             stream = null;
             video.srcObject = null;
@@ -107,6 +177,7 @@
 
         return {
             button,
+            video,
             get track() {
                 return stream?.getVideoTracks()[0];
             },
@@ -121,9 +192,45 @@
     const openBothButton = document.querySelector('#camera-open-both');
     const closeAllButton = document.querySelector('#camera-close-all');
     const cameraMessage = document.querySelector('#camera-message');
+    const autoPipHint = document.querySelector('#camera-auto-pip');
     const singleCameraMessage = '目前只能顯示一個鏡頭。若要換鏡頭，請先關閉目前的畫面。';
     let cameraRequest = null;
     let mutedCameraTimeout;
+    let autoPipSupported = typeof navigator.mediaSession?.setActionHandler === 'function';
+    let autoPipRegistered = false;
+
+    function openAutomaticPictureInPicture() {
+        if (document.pictureInPictureElement) {
+            return;
+        }
+        const camera = cameras.find(
+            ({track, video}) =>
+                track?.readyState === 'live' && !track.muted && video.readyState && supportsVideoPip(video)
+        );
+        if (camera) {
+            void enterPictureInPicture(camera.video).catch(() => {});
+        }
+    }
+
+    function updateAutomaticPictureInPicture() {
+        const shouldRegister =
+            autoPipSupported &&
+            cameras.some(({track, video}) => track?.readyState === 'live' && supportsVideoPip(video));
+        if (shouldRegister === autoPipRegistered) {
+            return;
+        }
+        try {
+            navigator.mediaSession.setActionHandler(
+                'enterpictureinpicture',
+                shouldRegister ? openAutomaticPictureInPicture : null
+            );
+            autoPipRegistered = shouldRegister;
+        } catch {
+            autoPipSupported = false;
+            autoPipRegistered = false;
+        }
+        autoPipHint.hidden = !autoPipRegistered;
+    }
 
     function renderCameraControls() {
         for (const camera of cameras) {
@@ -132,6 +239,7 @@
         const [front, rear] = cameras;
         openBothButton.disabled = Boolean(cameraRequest || (front.track && rear.track));
         closeAllButton.hidden = !cameras.some((camera) => camera.track || camera.opening);
+        updateAutomaticPictureInPicture();
 
         window.clearTimeout(mutedCameraTimeout);
         if (!document.hidden && front.track && rear.track && front.track.muted !== rear.track.muted) {

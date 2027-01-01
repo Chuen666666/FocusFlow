@@ -661,8 +661,19 @@ h1 {
 }
 
 .companion-previews figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   margin-top: 4px;
   color: var(--subtle);
+  font-size: 12px;
+}
+
+.companion-previews .preview-pip {
+  min-height: 32px;
+  padding: 4px 8px;
   font-size: 12px;
 }
 
