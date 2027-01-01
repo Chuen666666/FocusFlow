@@ -650,6 +650,10 @@ h1 {
   gap: 8px;
 }
 
+.companion-controls {
+  margin-top: 12px;
+}
+
 .companion-previews figure {
   flex: 1 1 155px;
   min-width: 0;

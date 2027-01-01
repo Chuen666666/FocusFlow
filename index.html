@@ -210,30 +210,59 @@
                     <section class="companion-panel" aria-labelledby="companion-title">
                         <div class="companion-heading">
                             <h2 id="companion-title">陪讀預覽</h2>
-                            <div class="companion-controls">
-                                <button
-                                    class="timer-button timer-secondary"
-                                    id="camera-toggle"
-                                    type="button"
-                                    aria-controls="camera-preview"
-                                >
-                                    開啟鏡頭
-                                </button>
-                                <button
-                                    class="timer-button timer-secondary"
-                                    id="screen-toggle"
-                                    type="button"
-                                    aria-controls="screen-preview"
-                                >
-                                    分享螢幕
-                                </button>
-                            </div>
+                            <button
+                                class="timer-button timer-secondary"
+                                id="screen-toggle"
+                                type="button"
+                                aria-controls="screen-preview"
+                            >
+                                分享螢幕
+                            </button>
+                        </div>
+                        <div class="companion-controls" role="group" aria-label="鏡頭控制">
+                            <button
+                                class="timer-button timer-secondary"
+                                id="camera-toggle"
+                                type="button"
+                                aria-controls="camera-preview"
+                            >
+                                開啟前鏡頭
+                            </button>
+                            <button
+                                class="timer-button timer-secondary"
+                                id="rear-camera-toggle"
+                                type="button"
+                                aria-controls="rear-camera-preview"
+                            >
+                                開啟後鏡頭
+                            </button>
+                            <button
+                                class="timer-button timer-secondary"
+                                id="camera-open-both"
+                                type="button"
+                                aria-controls="camera-preview rear-camera-preview"
+                            >
+                                同時開啟
+                            </button>
+                            <button
+                                class="timer-button timer-secondary"
+                                id="camera-close-all"
+                                type="button"
+                                aria-controls="camera-preview rear-camera-preview"
+                                hidden
+                            >
+                                全部關閉
+                            </button>
                         </div>
                         <p class="panel-message">畫面只顯示在這台裝置。</p>
                         <div class="companion-previews">
                             <figure id="camera-preview" hidden>
                                 <video autoplay muted playsinline></video>
-                                <figcaption>鏡頭畫面</figcaption>
+                                <figcaption>前鏡頭</figcaption>
+                            </figure>
+                            <figure id="rear-camera-preview" hidden>
+                                <video autoplay muted playsinline></video>
+                                <figcaption>後鏡頭</figcaption>
                             </figure>
                             <figure id="screen-preview" hidden>
                                 <video autoplay muted playsinline></video>
