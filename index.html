@@ -255,20 +255,39 @@
                             </button>
                         </div>
                         <p class="panel-message">畫面只顯示在這台裝置。</p>
+                        <p class="panel-message" id="camera-auto-pip" hidden>
+                            瀏覽器允許時，切換分頁會自動開啟鏡頭的子母畫面。
+                        </p>
                         <div class="companion-previews">
                             <figure id="camera-preview" hidden>
                                 <video autoplay muted playsinline></video>
-                                <figcaption>前鏡頭</figcaption>
+                                <figcaption>
+                                    <span>前鏡頭</span>
+                                    <button class="timer-button timer-secondary preview-pip" type="button" hidden>
+                                        子母畫面
+                                    </button>
+                                </figcaption>
                             </figure>
                             <figure id="rear-camera-preview" hidden>
                                 <video autoplay muted playsinline></video>
-                                <figcaption>後鏡頭</figcaption>
+                                <figcaption>
+                                    <span>後鏡頭</span>
+                                    <button class="timer-button timer-secondary preview-pip" type="button" hidden>
+                                        子母畫面
+                                    </button>
+                                </figcaption>
                             </figure>
                             <figure id="screen-preview" hidden>
                                 <video autoplay muted playsinline></video>
-                                <figcaption>螢幕畫面</figcaption>
+                                <figcaption>
+                                    <span>螢幕畫面</span>
+                                    <button class="timer-button timer-secondary preview-pip" type="button" hidden>
+                                        子母畫面
+                                    </button>
+                                </figcaption>
                             </figure>
                         </div>
+                        <p class="panel-message" id="preview-pip-message" role="status" hidden></p>
                         <p class="panel-message" id="camera-message" role="status" hidden></p>
                         <p class="panel-message" id="screen-message" role="status" hidden></p>
                     </section>
