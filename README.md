@@ -32,3 +32,7 @@ npm run check
 ```
 
 使用 `npm run format` 整理格式。之後請透過 Pull Request 合併至 `main`，GitHub 會執行相同的 lint、格式及 W3C HTML/CSS 驗證。
+
+## 授權
+
+FocusFlow 採用 [MIT 授權](./LICENSE)。
